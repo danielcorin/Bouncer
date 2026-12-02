@@ -5,201 +5,217 @@ import BouncerCore
 
 enum GeneratedCLI {
     struct ActivityList: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "activity", abstract: "Recently blocked domains")
-        @Option(name: .customLong("limit"), help: "limit (integer)") var value_limit: String?
+        static let configuration = CommandConfiguration(commandName: "activity", abstract: "Recently blocked domains", usage: "bouncer activity [--limit <limit>] [--json]")
+        @Option(name: .customLong("limit"), parsing: .unconditional, help: "Most domains to list, newest first (default 20).") var value_limit: String?
         @Flag(help: "Emit a structured JSON result.") var json = false
         @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
         mutating func run() async throws {
             var values: [String: String] = [:]
             values["limit"] = value_limit
-            try await CLIEnvironment.current.run(APIOperations.ActivityList.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.ActivityList.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct BlockingOff: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "off", abstract: "Turn blocking off")
+        static let configuration = CommandConfiguration(commandName: "off", abstract: "Turn blocking off", usage: "bouncer off [--json]")
         @Flag(help: "Emit a structured JSON result.") var json = false
-        @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        @Option(name: .customLong("input-file"), help: ArgumentHelp("Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.", visibility: .hidden)) var inputFile: String?
         mutating func run() async throws {
             let values: [String: String] = [:]
-            try await CLIEnvironment.current.run(APIOperations.BlockingOff.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.BlockingOff.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct BlockingOn: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "on", abstract: "Turn blocking on")
+        static let configuration = CommandConfiguration(commandName: "on", abstract: "Turn blocking on", usage: "bouncer on [--json]")
         @Flag(help: "Emit a structured JSON result.") var json = false
-        @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        @Option(name: .customLong("input-file"), help: ArgumentHelp("Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.", visibility: .hidden)) var inputFile: String?
         mutating func run() async throws {
             let values: [String: String] = [:]
-            try await CLIEnvironment.current.run(APIOperations.BlockingOn.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.BlockingOn.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct BlockingToggle: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "toggle", abstract: "Toggle blocking")
+        static let configuration = CommandConfiguration(commandName: "toggle", abstract: "Toggle blocking", usage: "bouncer toggle [--json]")
         @Flag(help: "Emit a structured JSON result.") var json = false
-        @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        @Option(name: .customLong("input-file"), help: ArgumentHelp("Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.", visibility: .hidden)) var inputFile: String?
         mutating func run() async throws {
             let values: [String: String] = [:]
-            try await CLIEnvironment.current.run(APIOperations.BlockingToggle.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.BlockingToggle.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct BrowserRestart: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "restart", abstract: "Quit and relaunch the default browser so it drops connections to newly blocked sites")
-        @Flag(name: .customLong("force"), help: "Confirm this destructive operation.") var value_force = false
+        static let configuration = CommandConfiguration(commandName: "restart", abstract: "Quit and relaunch the default browser so it drops connections to newly blocked sites", usage: "bouncer browser restart --force [--json]")
+        @Flag(name: .customLong("force"), help: "Confirm quitting and relaunching the default browser; unsubmitted form text is lost.") var value_force = false
         @Flag(help: "Emit a structured JSON result.") var json = false
         @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        func validate() throws {
+            guard inputFile == nil, !json else { return }
+            if !value_force { throw ValidationError("This is destructive: pass --force to confirm.") }
+        }
         mutating func run() async throws {
             var values: [String: String] = [:]
             if value_force { values["force"] = "true" }
-            try await CLIEnvironment.current.run(APIOperations.BrowserRestart.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.BrowserRestart.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct ConfigGet: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "get", abstract: "Config get")
-        @Argument(help: "key (string)") var argument0: String?
+        static let configuration = CommandConfiguration(commandName: "get", abstract: "Config get", usage: "bouncer config get <key> [--json]")
+        @Argument(help: ArgumentHelp("Setting name, as shown by config list --all true.; required", valueName: "key")) var argument0: String?
         @Flag(help: "Emit a structured JSON result.") var json = false
         @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        func validate() throws {
+            guard inputFile == nil, !json else { return }
+            if argument0 == nil { throw ValidationError("Missing <key>.") }
+        }
         mutating func run() async throws {
             var values: [String: String] = [:]
             values["key"] = argument0
-            try await CLIEnvironment.current.run(APIOperations.ConfigGet.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.ConfigGet.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct ConfigList: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "list", abstract: "Config list")
-        @Option(name: .customLong("all"), help: "all (boolean)") var value_all: String?
+        static let configuration = CommandConfiguration(commandName: "list", abstract: "Config list", usage: "bouncer config list [--all <all>] [--json]")
+        @Option(name: .customLong("all"), help: "true lists every setting, including those still at their default; otherwise only the settings you changed.") var value_all: String?
         @Flag(help: "Emit a structured JSON result.") var json = false
         @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
         mutating func run() async throws {
             var values: [String: String] = [:]
             values["all"] = value_all
-            try await CLIEnvironment.current.run(APIOperations.ConfigList.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.ConfigList.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct ConfigReload: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "reload", abstract: "Config reload")
+        static let configuration = CommandConfiguration(commandName: "reload", abstract: "Config reload", usage: "bouncer config reload [--json]")
         @Flag(help: "Emit a structured JSON result.") var json = false
-        @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        @Option(name: .customLong("input-file"), help: ArgumentHelp("Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.", visibility: .hidden)) var inputFile: String?
         mutating func run() async throws {
             let values: [String: String] = [:]
-            try await CLIEnvironment.current.run(APIOperations.ConfigReload.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.ConfigReload.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct ConfigSet: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "set", abstract: "Config set")
-        @Argument(help: "key (string)") var argument0: String?
-        @Option(name: .customLong("value"), help: "value (string); required") var value_value: String?
+        static let configuration = CommandConfiguration(commandName: "set", abstract: "Config set", usage: "bouncer config set <key> --value <value> [--json]")
+        @Argument(help: ArgumentHelp("Setting name, as shown by config list --all true.; required", valueName: "key")) var argument0: String?
+        @Option(name: .customLong("value"), help: "New value as text: true or false for an on/off setting, otherwise the setting\'s text. A value equal to the default removes the override.") var value_value: String?
         @Flag(help: "Emit a structured JSON result.") var json = false
         @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        func validate() throws {
+            guard inputFile == nil, !json else { return }
+            if argument0 == nil { throw ValidationError("Missing <key>.") }
+            if value_value == nil { throw ValidationError("Missing --value <value>.") }
+        }
         mutating func run() async throws {
             var values: [String: String] = [:]
             values["key"] = argument0
             values["value"] = value_value
-            try await CLIEnvironment.current.run(APIOperations.ConfigSet.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.ConfigSet.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct ConfigUnset: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "unset", abstract: "Config unset")
-        @Argument(help: "key (string)") var argument0: String?
+        static let configuration = CommandConfiguration(commandName: "unset", abstract: "Config unset", usage: "bouncer config unset <key> [--json]")
+        @Argument(help: ArgumentHelp("Setting name, as shown by config list --all true.; required", valueName: "key")) var argument0: String?
         @Flag(help: "Emit a structured JSON result.") var json = false
         @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        func validate() throws {
+            guard inputFile == nil, !json else { return }
+            if argument0 == nil { throw ValidationError("Missing <key>.") }
+        }
         mutating func run() async throws {
             var values: [String: String] = [:]
             values["key"] = argument0
-            try await CLIEnvironment.current.run(APIOperations.ConfigUnset.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.ConfigUnset.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct ConfigValidate: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "validate", abstract: "Config validate")
-        @Option(name: .customLong("content"), help: "content (string)") var value_content: String?
+        static let configuration = CommandConfiguration(commandName: "validate", abstract: "Config validate", usage: "bouncer config validate [--content <content>] [--json]")
+        @Option(name: .customLong("content"), help: "TOML text to check in place of the config file. Omit to check the file on disk.") var value_content: String?
         @Flag(help: "Emit a structured JSON result.") var json = false
         @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
         mutating func run() async throws {
             var values: [String: String] = [:]
             values["content"] = value_content
-            try await CLIEnvironment.current.run(APIOperations.ConfigValidate.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.ConfigValidate.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct Quit: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "quit", abstract: "Quit")
+        static let configuration = CommandConfiguration(commandName: "quit", abstract: "Quit", usage: "bouncer quit [--json]")
         @Flag(help: "Emit a structured JSON result.") var json = false
-        @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        @Option(name: .customLong("input-file"), help: ArgumentHelp("Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.", visibility: .hidden)) var inputFile: String?
         mutating func run() async throws {
             let values: [String: String] = [:]
-            try await CLIEnvironment.current.run(APIOperations.Quit.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.Quit.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct RuleAdd: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "add", abstract: "Add a rule")
-        @Argument(help: "pattern (string)") var argument0: String?
+        static let configuration = CommandConfiguration(commandName: "add", abstract: "Add a rule", usage: "bouncer rules add <pattern> [--action <action>] [--kind <kind>] [--json]")
+        @Argument(help: ArgumentHelp("A domain such as reddit.com, *.reddit.com, a URL, or a regex.; required", valueName: "pattern")) var argument0: String?
         @Option(name: .customLong("action"), help: "block (default) or allow. Allow rules override block rules.") var value_action: String?
         @Option(name: .customLong("kind"), help: "domain (matches the name and its subdomains) or regex (case-insensitive, unanchored). Default: regex when written /like this/, else domain.") var value_kind: String?
         @Flag(help: "Emit a structured JSON result.") var json = false
         @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        func validate() throws {
+            guard inputFile == nil, !json else { return }
+            if argument0 == nil { throw ValidationError("Missing <pattern>.") }
+        }
         mutating func run() async throws {
             var values: [String: String] = [:]
             values["action"] = value_action
             values["kind"] = value_kind
             values["pattern"] = argument0
-            try await CLIEnvironment.current.run(APIOperations.RuleAdd.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.RuleAdd.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct RuleList: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "list", abstract: "List block and allow rules")
+        static let configuration = CommandConfiguration(commandName: "list", abstract: "List block and allow rules", usage: "bouncer rules list [--json]")
         @Flag(help: "Emit a structured JSON result.") var json = false
-        @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        @Option(name: .customLong("input-file"), help: ArgumentHelp("Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.", visibility: .hidden)) var inputFile: String?
         mutating func run() async throws {
             let values: [String: String] = [:]
-            try await CLIEnvironment.current.run(APIOperations.RuleList.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.RuleList.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct RuleRemove: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "remove", abstract: "Remove a rule")
-        @Argument(help: "id (string)") var argument0: String?
+        static let configuration = CommandConfiguration(commandName: "remove", abstract: "Remove a rule", usage: "bouncer rules remove <id> [--json]")
+        @Argument(help: ArgumentHelp("Rule ID, unique ID prefix, or exact pattern.; required", valueName: "id")) var argument0: String?
         @Flag(help: "Emit a structured JSON result.") var json = false
         @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        func validate() throws {
+            guard inputFile == nil, !json else { return }
+            if argument0 == nil { throw ValidationError("Missing <id>.") }
+        }
         mutating func run() async throws {
             var values: [String: String] = [:]
             values["id"] = argument0
-            try await CLIEnvironment.current.run(APIOperations.RuleRemove.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.RuleRemove.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct RuleTest: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "test", abstract: "Show how a domain would be treated")
-        @Argument(help: "domain (string)") var argument0: String?
+        static let configuration = CommandConfiguration(commandName: "test", abstract: "Show how a domain would be treated", usage: "bouncer test <domain> [--json]")
+        @Argument(help: ArgumentHelp("Domain name to check, such as www.reddit.com. Case and a trailing dot are ignored.; required", valueName: "domain")) var argument0: String?
         @Flag(help: "Emit a structured JSON result.") var json = false
         @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        func validate() throws {
+            guard inputFile == nil, !json else { return }
+            if argument0 == nil { throw ValidationError("Missing <domain>.") }
+        }
         mutating func run() async throws {
             var values: [String: String] = [:]
             values["domain"] = argument0
-            try await CLIEnvironment.current.run(APIOperations.RuleTest.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.RuleTest.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct RuleUpdate: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "update", abstract: "Edit, enable, or disable a rule")
-        @Argument(help: "id (string)") var argument0: String?
+        static let configuration = CommandConfiguration(commandName: "update", abstract: "Edit, enable, or disable a rule", usage: "bouncer rules update <id> [--action <action>] [--enabled <enabled>] [--kind <kind>] [--pattern <pattern>] [--json]")
+        @Argument(help: ArgumentHelp("Rule ID, unique ID prefix, or exact pattern.; required", valueName: "id")) var argument0: String?
         @Option(name: .customLong("action"), help: "block or allow.") var value_action: String?
-        @Option(name: .customLong("enabled"), help: "enabled (boolean)") var value_enabled: String?
+        @Option(name: .customLong("enabled"), help: "true turns the rule on; false turns it off without removing it.") var value_enabled: String?
         @Option(name: .customLong("kind"), help: "domain (matches the name and its subdomains) or regex (case-insensitive, unanchored). Default: regex when written /like this/, else domain.") var value_kind: String?
-        @Option(name: .customLong("pattern"), help: "pattern (string)") var value_pattern: String?
+        @Option(name: .customLong("pattern"), help: "New pattern: a domain such as reddit.com, *.reddit.com, a URL, or a regex. Without --kind, the kind is worked out again from how it is written.") var value_pattern: String?
         @Flag(help: "Emit a structured JSON result.") var json = false
         @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        func validate() throws {
+            guard inputFile == nil, !json else { return }
+            if argument0 == nil { throw ValidationError("Missing <id>.") }
+        }
         mutating func run() async throws {
             var values: [String: String] = [:]
             values["action"] = value_action
@@ -207,75 +223,77 @@ enum GeneratedCLI {
             values["id"] = argument0
             values["kind"] = value_kind
             values["pattern"] = value_pattern
-            try await CLIEnvironment.current.run(APIOperations.RuleUpdate.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.RuleUpdate.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct Show: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "show", abstract: "Show")
+        static let configuration = CommandConfiguration(commandName: "show", abstract: "Show", usage: "bouncer show [--json]")
         @Flag(help: "Emit a structured JSON result.") var json = false
-        @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        @Option(name: .customLong("input-file"), help: ArgumentHelp("Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.", visibility: .hidden)) var inputFile: String?
         mutating func run() async throws {
             let values: [String: String] = [:]
-            try await CLIEnvironment.current.run(APIOperations.Show.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.Show.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct StatsClear: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "clear", abstract: "Delete all recorded stats")
-        @Flag(name: .customLong("force"), help: "Confirm this destructive operation.") var value_force = false
+        static let configuration = CommandConfiguration(commandName: "clear", abstract: "Delete all recorded stats", usage: "bouncer stats clear --force [--json]")
+        @Flag(name: .customLong("force"), help: "Confirm deleting all recorded stats.") var value_force = false
         @Flag(help: "Emit a structured JSON result.") var json = false
         @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        func validate() throws {
+            guard inputFile == nil, !json else { return }
+            if !value_force { throw ValidationError("This is destructive: pass --force to confirm.") }
+        }
         mutating func run() async throws {
             var values: [String: String] = [:]
             if value_force { values["force"] = "true" }
-            try await CLIEnvironment.current.run(APIOperations.StatsClear.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.StatsClear.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct StatsShow: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "show", abstract: "Denied attempts per day and site")
+        static let configuration = CommandConfiguration(commandName: "show", abstract: "Denied attempts per day and site", usage: "bouncer stats show [--date <date>] [--days <days>] [--json]")
         @Option(name: .customLong("date"), help: "One day, YYYY-MM-DD. Overrides --days.") var value_date: String?
-        @Option(name: .customLong("days"), help: "How many recent days, 1-366 (default 7).") var value_days: String?
+        @Option(name: .customLong("days"), parsing: .unconditional, help: "How many recent days, 1-366 (default 7).") var value_days: String?
         @Flag(help: "Emit a structured JSON result.") var json = false
         @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
         mutating func run() async throws {
             var values: [String: String] = [:]
             values["date"] = value_date
             values["days"] = value_days
-            try await CLIEnvironment.current.run(APIOperations.StatsShow.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.StatsShow.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct Status: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "status", abstract: "Status")
+        static let configuration = CommandConfiguration(commandName: "status", abstract: "Status", usage: "bouncer status [--json]")
         @Flag(help: "Emit a structured JSON result.") var json = false
-        @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        @Option(name: .customLong("input-file"), help: ArgumentHelp("Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.", visibility: .hidden)) var inputFile: String?
         mutating func run() async throws {
             let values: [String: String] = [:]
-            try await CLIEnvironment.current.run(APIOperations.Status.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.Status.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct TunnelInstall: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "install", abstract: "Install or repair Bouncer\'s DNS tunnel configuration (macOS asks you to allow it once)")
+        static let configuration = CommandConfiguration(commandName: "install", abstract: "Install or repair Bouncer\'s DNS tunnel configuration (macOS asks you to allow it once)", usage: "bouncer tunnel install [--json]")
         @Flag(help: "Emit a structured JSON result.") var json = false
-        @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        @Option(name: .customLong("input-file"), help: ArgumentHelp("Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.", visibility: .hidden)) var inputFile: String?
         mutating func run() async throws {
             let values: [String: String] = [:]
-            try await CLIEnvironment.current.run(APIOperations.TunnelInstall.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.TunnelInstall.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct TunnelRemove: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(commandName: "remove", abstract: "Turn blocking off and remove the tunnel configuration")
-        @Flag(name: .customLong("force"), help: "Confirm this destructive operation.") var value_force = false
+        static let configuration = CommandConfiguration(commandName: "remove", abstract: "Turn blocking off and remove the tunnel configuration", usage: "bouncer tunnel remove --force [--json]")
+        @Flag(name: .customLong("force"), help: "Confirm removing the VPN configuration.") var value_force = false
         @Flag(help: "Emit a structured JSON result.") var json = false
         @Option(name: .customLong("input-file"), help: "Complete input JSON file; \'-\' reads stdin. Cannot combine with field flags.") var inputFile: String?
-        @Option(help: "Set a nullable field to null. Repeat for multiple fields.") var clear: [String] = []
+        func validate() throws {
+            guard inputFile == nil, !json else { return }
+            if !value_force { throw ValidationError("This is destructive: pass --force to confirm.") }
+        }
         mutating func run() async throws {
             var values: [String: String] = [:]
             if value_force { values["force"] = "true" }
-            try await CLIEnvironment.current.run(APIOperations.TunnelRemove.self, values: values, clear: clear, inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
+            try await CLIEnvironment.current.run(APIOperations.TunnelRemove.self, values: values, clear: [], inputFile: inputFile, json: json, uploadFile: nil, outputFile: nil, overwrite: false)
         }
     }
     struct BrowserGroup: AsyncParsableCommand {

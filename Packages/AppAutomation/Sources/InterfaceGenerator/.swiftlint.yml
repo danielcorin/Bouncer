@@ -1,0 +1,3 @@
+# Each long string in the generator is one template for emitted code; it reads best kept whole.
+disabled_rules:
+  - line_length

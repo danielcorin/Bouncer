@@ -13,6 +13,17 @@ Read [Keeping the UI, CLI, and HTTP API consistent](docs/interface-consistency.m
 when adding capabilities or changing UI/service boundaries. Apply its generic
 feature-authoring loop to this app's domain.
 
+The automation runtime, CLI support, and generator come from the shared package
+`../Packages/AppAutomation` (referenced from `project.yml`); this folder keeps no
+copy of it. `scripts/verify.sh` and `scripts/generate-api.sh` are wrappers around
+`../tools/automation/`, and `scripts/verify-no-coverage.sh` and
+`scripts/publish-release.sh` around `../tools/`. Fix behavior in the shared code,
+never in a wrapper, and never reach outside those two folders. The contract uses
+the compact form: an operation declares its body fields in `x-body` and its result
+in `x-result`, and every input needs a `description`, which is its `--help` text
+(generation fails without one). Bouncer's own compiler-boundary probes, if it
+gains any, go in `scripts/compiler-boundary-probes.py`.
+
 The app owns mutable domain data. Both transports use the same service; the CLI
 never opens a second mutable store. Commands are non-interactive, accept `--json`,
 print results to stdout and errors to stderr, and require `--force` for destructive
@@ -31,6 +42,8 @@ Use `InMemoryFilterBackend` in tests; the first `bouncer on` on a machine shows 
 macOS VPN-approval prompt, so don't run it without the user.
 
 Run `scripts/verify.sh` before handoff; CI executes the same deterministic gate.
+It prints one `VERIFY <step> PASS|FAIL` line per step and must end with
+`VERIFY RESULT PASS`; `--only a,b` and `--from step` run part of it while iterating.
 UI persistence writes must use generated operations via Swift services. Add a
 meaningful Swift scenario with every operation; exact declared coverage and all
 three execution paths are enforced by the test runner. Use `*ReadAccess` protocols

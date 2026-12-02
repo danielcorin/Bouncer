@@ -13,7 +13,7 @@ struct APICommand: AsyncParsableCommand {
     struct SchemaCommand: ParsableCommand {
         static let configuration = CommandConfiguration(commandName: "schema", abstract: "Emit the bundled OpenAPI contract; works offline.")
         @Flag var json = false
-        func run() throws { try CLIEnvironment.printJSON(AutomationCoding.decoder.decode(JSONValue.self, from: Data(GeneratedCatalog.openAPI.utf8)), pretty: !json) }
+        func run() throws { try CLIEnvironment.printJSON(AutomationCoding.decoder.decode(JSONValue.self, from: Data(GeneratedContract.openAPI.utf8)), pretty: !json) }
     }
     struct OperationsCommand: AsyncParsableCommand {
         static let configuration = CommandConfiguration(commandName: "operations", abstract: "Describe every operation, CLI command, and route; offline by default.")

@@ -4,8 +4,15 @@ import Darwin
 
 public enum SocketLimits {
     public static let maximumFrameBytes = 1_048_576
+    /// Requests one client runs at once (the rest wait their turn).
     public static let maximumConnections = 16
+    /// Connections the server holds open at once. Long waits (`chat wait`, `terminal run`) hold one each without a
+    /// thread, so this is well above `maximumConnections`; past it a new connection is closed unanswered.
+    public static let maximumServerConnections = 64
     public static let requestTimeout: TimeInterval = 90
+    static var tooLarge: AutomationFailure {
+        AutomationFailure("payload_too_large", "Local messages must be at most 1 MiB; paginate lists and transfer files separately.")
+    }
 }
 
 private enum SocketIO {
@@ -58,11 +65,11 @@ private enum SocketIO {
     static func readFrame(fd: Int32, deadline: TimeInterval) throws -> Data {
         let header = try read(4, fd: fd, deadline: deadline)
         let length = header.reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
-        guard length > 0, length <= SocketLimits.maximumFrameBytes else { throw AutomationFailure("payload_too_large", "Local messages must be at most 1 MiB; paginate lists and transfer files separately.") }
+        guard length > 0, length <= SocketLimits.maximumFrameBytes else { throw SocketLimits.tooLarge }
         return try read(Int(length), fd: fd, deadline: deadline)
     }
     static func writeFrame(_ data: Data, fd: Int32, deadline: TimeInterval) throws {
-        guard !data.isEmpty, data.count <= SocketLimits.maximumFrameBytes else { throw AutomationFailure("payload_too_large", "Local messages must be at most 1 MiB; paginate lists and transfer files separately.") }
+        guard !data.isEmpty, data.count <= SocketLimits.maximumFrameBytes else { throw SocketLimits.tooLarge }
         var length = UInt32(data.count).bigEndian
         try withUnsafeBytes(of: &length) { try write(Data($0), fd: fd, deadline: deadline) }
         try write(data, fd: fd, deadline: deadline)
@@ -95,26 +102,47 @@ private final class SocketConnection: @unchecked Sendable {
     deinit { finish() }
 }
 private final class SocketPool: @unchecked Sendable {
-    static let client = SocketPool()
+    static let client = SocketPool(limit: SocketLimits.maximumConnections)
+    init(limit: Int) { self.limit = limit }
+    private let limit: Int
     let queue: OperationQueue = { let q = OperationQueue(); q.maxConcurrentOperationCount = SocketLimits.maximumConnections; q.qualityOfService = .userInitiated; return q }()
     private let lock = NSLock(); private var count = 0
-    func acquire() -> Bool { lock.lock(); defer { lock.unlock() }; guard count < SocketLimits.maximumConnections else { return false }; count += 1; return true }
+    private var inFlight: [UUID: (operation: String, started: TimeInterval)] = [:]
+    func acquire() -> Bool { lock.lock(); defer { lock.unlock() }; guard count < limit else { return false }; count += 1; return true }
     func release() { lock.lock(); count -= 1; lock.unlock() }
+
+    /// Client side: every request is admitted and waits its turn in `queue` (which runs at most
+    /// `maximumConnections` at once) within its own deadline, so a burst or a slow server delays requests
+    /// instead of failing them. When one has to wait, the log names what's holding the connections.
+    func admit(_ id: UUID, operation: String) {
+        lock.lock(); defer { lock.unlock() }
+        let now = ProcessInfo.processInfo.systemUptime
+        if inFlight.count >= SocketLimits.maximumConnections {
+            let held = inFlight.values.sorted { $0.started < $1.started }.map { "\($0.operation) \(Int(now - $0.started))s" }
+            NSLog("AppAutomation: %@ waits for a local connection; in flight: %@", operation, held.joined(separator: ", "))
+        }
+        inFlight[id] = (operation, now)
+    }
+    func finish(_ id: UUID) { lock.lock(); inFlight.removeValue(forKey: id); lock.unlock() }
 }
 
 public enum AutomationSocketClient {
     public static func send(_ request: AutomationRequest, path: String, timeout: TimeInterval = SocketLimits.requestTimeout) async throws -> AutomationResponse {
         let data = try AutomationCoding.encoder.encode(request)
         guard data.count <= SocketLimits.maximumFrameBytes else { throw AutomationFailure("payload_too_large", "The request exceeds 1 MiB.") }
-        guard SocketPool.client.acquire() else { throw AutomationFailure("busy", "Too many concurrent local requests.") }
-        let connection = SocketConnection()
+        let connection = SocketConnection(), id = UUID()
+        // The timeout covers waiting for a free connection too (see `SocketPool.admit`).
+        let deadline = ProcessInfo.processInfo.systemUptime + timeout
+        SocketPool.client.admit(id, operation: request.operation)
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 SocketPool.client.queue.addOperation {
-                    defer { connection.finish(); SocketPool.client.release() }
+                    defer { connection.finish(); SocketPool.client.finish(id) }
                     var dispatched = false
                     do {
-                        let deadline = ProcessInfo.processInfo.systemUptime + timeout
+                        guard ProcessInfo.processInfo.systemUptime < deadline else {
+                            throw AutomationFailure("timeout", "The local service didn't take the request in time; it may be busy or stuck.")
+                        }
                         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
                         guard fd >= 0 else { throw AutomationFailure("unavailable", "Could not create a local connection.") }
                         try connection.install(fd); SocketIO.configure(fd)
@@ -132,9 +160,12 @@ public enum AutomationSocketClient {
                         _ = try response.checked(for: request)
                         continuation.resume(returning: response)
                     } catch {
-                        var failure = error is DecodingError ? AutomationFailure("incompatible_backend", "The running app uses a different protocol. Relaunch the app bundled with this CLI.") : AutomationFailure.normalize(error)
+                        var failure = error is DecodingError
+                            ? AutomationFailure("incompatible_backend", "The running app uses a different protocol. Relaunch the app bundled with this CLI.")
+                            : AutomationFailure.normalize(error)
                         if dispatched && ["unavailable", "timeout", "canceled"].contains(failure.code) {
-                            failure = AutomationFailure("outcome_unknown", "The response was lost after dispatch. The operation may have completed; inspect state before retrying.", details: ["requestId": request.requestId.uuidString])
+                            failure = AutomationFailure("outcome_unknown", "The response was lost after dispatch. The operation may have completed; inspect state before retrying.",
+                                                        details: ["requestId": request.requestId.uuidString])
                         }
                         continuation.resume(throwing: failure)
                     }
@@ -148,7 +179,7 @@ public final class AutomationSocketServer: @unchecked Sendable {
     public typealias Handler = @Sendable (AutomationRequest) async -> AutomationResponse
     private let path: String, handler: Handler
     private let queue = DispatchQueue(label: "app-automation.accept")
-    private let workers = SocketPool()
+    private let workers = SocketPool(limit: SocketLimits.maximumServerConnections)
     private let lock = NSLock()
     private var source: DispatchSourceRead?
     private var active: [UUID: SocketConnection] = [:]

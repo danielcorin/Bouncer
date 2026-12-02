@@ -55,7 +55,7 @@ final class RuntimeTests: XCTestCase {
         let file = directory.appendingPathComponent("input.json")
         try Data("{\"id\":\"abc\",\"due\":null}".utf8).write(to: file)
         XCTAssertEqual(try CLIEnvironment.input(operation, values: [:], clear: [], inputFile: file.path).object?["due"], .null)
-        XCTAssertThrowsError(try CLIEnvironment.input(operation, values: ["id":"other"], clear: [], inputFile: file.path))
+        XCTAssertThrowsError(try CLIEnvironment.input(operation, values: ["id": "other"], clear: [], inputFile: file.path))
     }
     func testTransferStreamingBeyondSocketLimitAndSymlinkRejection() throws {
         let directory = try root(); defer { try? FileManager.default.removeItem(at: directory) }
@@ -101,6 +101,27 @@ final class RuntimeTests: XCTestCase {
         }
         let value = await count.value
         XCTAssertEqual(value, 1)
+    }
+    func testSocketClientQueuesBurstsBeyondItsConnectionLimit() async throws {
+        let directory = try root(); defer { try? FileManager.default.removeItem(at: directory) }
+        let path = directory.appendingPathComponent("api.sock").path
+        let server = AutomationSocketServer(path: path) { request in
+            try? await Task.sleep(for: .milliseconds(200))
+            return .init(requestId: request.requestId, data: .bool(true))
+        }
+        try server.start(); defer { server.stop() }
+        // More requests than the client runs at once: the extra ones wait their turn instead of failing as busy.
+        let count = SocketLimits.maximumConnections + 8
+        let answered = try await withThrowingTaskGroup(of: Bool.self) { group in
+            for _ in 0..<count {
+                group.addTask {
+                    let request = AutomationRequest(operation: "status")
+                    return try await AutomationSocketClient.send(request, path: path).requestId == request.requestId
+                }
+            }
+            return try await group.reduce(0) { $0 + ($1 ? 1 : 0) }
+        }
+        XCTAssertEqual(answered, count)
     }
     func testSocketCancellationAndLiveSocketOwnership() async throws {
         let directory = try root(); defer { try? FileManager.default.removeItem(at: directory) }

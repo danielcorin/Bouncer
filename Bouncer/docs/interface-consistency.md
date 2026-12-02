@@ -75,7 +75,7 @@ out of the read protocol.
 
 Native adapters named `*Actions` may prepare generated inputs, map results into
 native values, or compose operations. Their public methods must delegate to
-generated operations, as checked by `scripts/check-ui-boundary.py`. Put validation
+generated operations, as checked by `../tools/automation/check-ui-boundary.py`. Put validation
 and writes in the service, so every caller gets the same behavior. If a workflow
 must be atomic, give it one service transaction and an operation; composing several
 committed mutations requires explicit partial-completion behavior.
@@ -95,6 +95,13 @@ verify real device behavior separately when the adapter changes.
 
 1. Define the capability's inputs, observable results, and failure behavior. Add
    its OpenAPI operations and `x-cli` bindings, then run `scripts/generate-api.sh`.
+   An operation declares its path and query `parameters`, its body fields in `x-body`
+   (`properties` and `required`), and its result in `x-result` (a `$ref` to the schema
+   of the result's data). It carries no `responses`, `requestBody`, envelope, or body
+   schema: those are the same for every operation, and
+   `../tools/automation/format-openapi.py --expand <file>` writes the full OpenAPI document
+   when something needs one. Give every parameter and body field a `description`: it is
+   the field's `--help` text, and generation fails without one.
 2. Implement the generated Swift requirement using the shared domain service.
    Preserve omitted versus cleared values, conflict preconditions, and destructive
    intent. Add domain tests for behavior that warrants them.
@@ -109,7 +116,7 @@ verify real device behavior separately when the adapter changes.
    meaningful returned values and subsequent state; include relevant invalid input,
    conflict, null/clear, destructive, and capability cases. A rename example should
    rename an isolated item and then read it back with the new name.
-6. Run `scripts/verify.sh`. Commit the spec, generated files, manifest, package
+6. Run `scripts/verify.sh`. Commit the spec, generated files, package
    locks, service/UI changes, and scenarios together. Document actual capability
    limitations and the verification still needed on a real device.
 
@@ -123,12 +130,15 @@ where supported, and label device-unavailable cases as testing that failure path
 
 ## Enforce the process with executable checks
 
-`scripts/verify.sh` is the common local and CI entry point. It verifies generated
+`scripts/verify.sh` is the common local and CI entry point. It is a wrapper around
+the shared gate in `../tools/automation/verify.sh`, which prints one `VERIFY <step>`
+line per step and ends with `VERIFY RESULT PASS`. It verifies generated
 output and dependency locks, checks Swift declaration boundaries, proves selected
 forbidden calls fail compilation, runs negative gate tests and domain/runtime
 tests, executes all transport scenarios, and builds the platform targets. Extend
-the compiler probes for new domain stores. The scaffold initially probes its
-configuration store; it cannot know the names of future domain types.
+the compiler probes for new domain stores in `scripts/compiler-boundary-probes.py`.
+The shared gate probes the configuration store; it cannot know the names of future
+domain types.
 
 The `App verification` GitHub Actions job runs the same script. Configure the
 repository's required check with `python3 scripts/require-verification.py --apply`

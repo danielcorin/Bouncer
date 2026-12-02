@@ -37,6 +37,7 @@ public struct FieldDefinition: Codable, Sendable {
              ("boolean", .bool), ("object", .object): valid = true
         case ("string[]", .array(let a)): valid = a.allSatisfy { if case .string = $0 { return true }; return false }
         case ("integer[]", .array(let a)): valid = a.allSatisfy { if case .integer = $0 { return true }; return false }
+        case ("object[]", .array(let a)): valid = a.allSatisfy { if case .object = $0 { return true }; return false }
         default: valid = false
         }
         guard valid else { throw AutomationFailure("invalid_input", "\(name) requires \(type).") }

@@ -148,8 +148,8 @@ public struct OperationError: Codable, Sendable {
 }
 
 public protocol AutomationOperation {
-    associatedtype Input: Codable & Sendable
-    associatedtype Output: Codable & Sendable
+    associatedtype Input: Codable, Sendable
+    associatedtype Output: Codable, Sendable
     static var definition: OperationDefinition { get }
 }
 public struct AutomationClient: Sendable {

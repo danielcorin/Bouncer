@@ -9,12 +9,18 @@ public final class CLIEnvironment {
     public let transfers: TransferStore
     private var renderers: [ObjectIdentifier: (Any) throws -> String] = [:]
     private var replacements: [ObjectIdentifier: ParsableCommand.Type] = [:]
+    /// What a result without a renderer prints when `--json` is off: pretty JSON, or (when set) indented
+    /// `key: value` text from `readable`, with a one-line "Saved ..." note for a download.
+    public var readableResults = false
     public init(client: AutomationClient, transfers: TransferStore) {
         self.client = client; self.transfers = transfers
     }
     public func render<O: AutomationOperation>(_ operation: O.Type, with renderer: @escaping (O.Output) throws -> String) {
         precondition(renderers[ObjectIdentifier(operation)] == nil, "Duplicate renderer registration")
-        renderers[ObjectIdentifier(operation)] = { value in try renderer(value as! O.Output) }
+        renderers[ObjectIdentifier(operation)] = { value in
+            guard let output = value as? O.Output else { throw AutomationFailure("internal", "A renderer received the wrong output type.") }
+            return try renderer(output)
+        }
     }
     public func replace<O: AutomationOperation>(_ operation: O.Type, with command: ParsableCommand.Type) {
         precondition(command.configuration.commandName == operation.definition.command.last, "A replacement must use the operation's command name")
@@ -52,7 +58,7 @@ public final class CLIEnvironment {
         return .object(input)
     }
     public func run<O: AutomationOperation>(_ operation: O.Type, values: [String: String], clear: [String], inputFile: String?, json: Bool,
-                                           uploadFile: String?, outputFile: String?, overwrite: Bool) async throws {
+                                            uploadFile: String?, outputFile: String?, overwrite: Bool) async throws {
         var input = try Self.input(operation.definition, values: values, clear: clear, inputFile: inputFile).object!
         var staged: TransferFile?
         var keepTransfer = false
@@ -73,11 +79,17 @@ public final class CLIEnvironment {
                 let target = URL(fileURLWithPath: outputFile!)
                 let bytes = try transfers.read(file.handle)
                 try bytes.write(to: target, options: overwrite ? [.atomic] : [.withoutOverwriting])
-                try Self.printJSON(OperationResult(requestId: result.requestId, data: JSONValue.object([
-                    "path": .string(target.path), "byteCount": .integer(bytes.count), "filename": .string(file.filename)
-                ])), pretty: !json)
+                if readableResults, !json {
+                    print("Saved \(file.filename) to \(target.path) (\(ByteCountFormatter.string(fromByteCount: Int64(bytes.count), countStyle: .file))).")
+                } else {
+                    try Self.printJSON(OperationResult(requestId: result.requestId, data: JSONValue.object([
+                        "path": .string(target.path), "byteCount": .integer(bytes.count), "filename": .string(file.filename)
+                    ])), pretty: !json)
+                }
             } else if !json, let renderer = renderers[ObjectIdentifier(operation)] {
                 print(try renderer(result.data))
+            } else if readableResults, !json {
+                print(Self.readable(try JSONValue.encode(result.data)))
             } else { try Self.printJSON(result, pretty: !json) }
         } catch {
             keepTransfer = (error as? AutomationFailure)?.code == "outcome_unknown"
@@ -90,9 +102,50 @@ public final class CLIEnvironment {
         let data = try encoder.encode(value)
         FileHandle.standardOutput.write(data + Data([10]))
     }
+    /// Indented `key: value` text for results without a dedicated renderer.
+    /// Empty strings, nulls, and empty lists are omitted; keys are sorted.
+    public static func readable(_ value: JSONValue, indent: String = "") -> String {
+        func scalar(_ value: JSONValue) -> String? {
+            switch value {
+            case .null: return nil
+            case .bool(let v): return v ? "yes" : "no"
+            case .integer(let v): return String(v)
+            case .number(let v): return String(v)
+            case .string(let v): return v.isEmpty ? nil : v
+            case .array, .object: return nil
+            }
+        }
+        func isEmpty(_ value: JSONValue) -> Bool {
+            switch value {
+            case .null: return true
+            case .string(let v): return v.isEmpty
+            case .array(let v): return v.isEmpty
+            case .object(let v): return v.isEmpty
+            default: return false
+            }
+        }
+        switch value {
+        case .object(let fields):
+            return fields.keys.sorted().compactMap { key -> String? in
+                let field = fields[key]!
+                guard !isEmpty(field) else { return nil }
+                if let text = scalar(field) { return "\(indent)\(key): \(text.replacingOccurrences(of: "\n", with: "\n\(indent)  "))" }
+                return "\(indent)\(key):\n" + readable(field, indent: indent + "  ")
+            }.joined(separator: "\n")
+        case .array(let items):
+            if items.allSatisfy({ scalar($0) != nil }) { return indent + items.compactMap(scalar).joined(separator: ", ") }
+            return items.map { item in
+                let body = readable(item, indent: indent + "  ")
+                return indent + "- " + body.dropFirst(indent.count + 2)
+            }.joined(separator: "\n")
+        default:
+            return indent + (scalar(value) ?? "")
+        }
+    }
     public static func report(_ error: Error, json: Bool) -> Int32 {
         let failure = AutomationFailure.normalize(error)
-        let data = json ? (try? AutomationCoding.encoder.encode(OperationError(requestId: failure.details?["requestId"].flatMap(UUID.init(uuidString:)), error: failure))) : failure.message.data(using: .utf8)
+        let requestId = failure.details?["requestId"].flatMap(UUID.init(uuidString:))
+        let data = json ? (try? AutomationCoding.encoder.encode(OperationError(requestId: requestId, error: failure))) : failure.message.data(using: .utf8)
         if let data { FileHandle.standardError.write(data + Data([10])) }
         return failure.exitCode
     }

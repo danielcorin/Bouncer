@@ -169,13 +169,17 @@ every app's DNS. So Bouncer filters DNS inside a Network Extension:
 
 ## Development
 
-The app is in the `Bouncer/` folder; `tools/` beside it holds release scripts shared with my
-other apps. Run these from `Bouncer/`:
+The app is in the `Bouncer/` folder. Two folders beside it hold code shared with my other
+apps: `Packages/AppAutomation` is the runtime behind the CLI (the local socket, the
+command-line support, and the generator that turns `API/openapi.yaml` into the commands),
+and `tools/` holds the release scripts, the generation pipeline, and the gate. The
+`generate-api.sh` and `verify.sh` scripts below are thin wrappers around `tools/automation/`.
+Run these from `Bouncer/`:
 
 ```sh
 mise install
 scripts/generate-api.sh      # after editing API/openapi.yaml
-scripts/verify.sh            # the full gate: generation, boundaries, tests, scenarios
+scripts/verify.sh            # the full gate: generation, boundaries, tests, scenarios; ends with VERIFY RESULT PASS
 scripts/try-dev.sh           # development-signed build (provisions the tunnel) → /Applications
 BOUNCER_SNAPSHOT_DIR=$(mktemp -d) build/Build/Products/Debug/Bouncer.app/Contents/MacOS/Bouncer
                              # Debug only: render the menu, Settings, About (light + dark) to PNGs
@@ -194,7 +198,9 @@ requests run `scripts/verify.sh` in CI. Targets:
 
 Follow [docs/interface-consistency.md](Bouncer/docs/interface-consistency.md) when adding a
 feature: contract in `API/openapi.yaml`, implementation in `BouncerService`, a
-scenario in `TestsSupport/AppScenarios.swift`, UI calling the same service.
+scenario in `TestsSupport/AppScenarios.swift`, UI calling the same service. In the
+contract, an operation's body fields go in `x-body` and its result in `x-result`, and
+every input needs a `description`, which becomes its `--help` text.
 
 ## License
 

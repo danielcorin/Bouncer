@@ -9,7 +9,8 @@ import re
 import subprocess
 import sys
 
-ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from macapp import ROOT  # noqa: E402
 TYPES = {'class_decl', 'struct_decl', 'enum_decl', 'protocol', 'protocol_decl', 'extension_decl'}
 
 

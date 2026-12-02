@@ -5,7 +5,7 @@ name: Bouncer
 #   mise exec -- xcodegen generate
 
 options:
-  postGenCommand: scripts/prepare-xcode.sh Bouncer.xcodeproj
+  postGenCommand: ../tools/automation/prepare-xcode.sh Bouncer.xcodeproj
   deploymentTarget:
     macOS: "14.0"
   createIntermediateGroups: true
@@ -44,7 +44,7 @@ settings:
 
 packages:
   AppAutomation:
-    path: Packages/AppAutomation
+    path: ../Packages/AppAutomation
   TOML:
     url: https://github.com/mattt/swift-toml.git
     exactVersion: 2.0.0
@@ -53,10 +53,9 @@ targets:
   BouncerCore:
     type: library.static
     preBuildScripts:
-      - name: Check generated API
+      - name: Check UI boundary
         script: |
-          "${SRCROOT}/scripts/check-generated.sh" --quick
-          python3 "${SRCROOT}/scripts/check-ui-boundary.py"
+          python3 "${SRCROOT}/../tools/automation/check-ui-boundary.py" "${SRCROOT}"
         basedOnDependencyAnalysis: false
     platform: macOS
     sources:

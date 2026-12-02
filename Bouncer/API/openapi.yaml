@@ -15,27 +15,8 @@
           ],
           "bindings": {}
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatusResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/AppStatus"
         },
         "x-capabilities": [
           "running-app"
@@ -52,27 +33,8 @@
           ],
           "bindings": {}
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ShowResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/Message"
         },
         "x-capabilities": [
           "running-app"
@@ -89,27 +51,8 @@
           ],
           "bindings": {}
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/QuitResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/Message"
         },
         "x-capabilities": [
           "running-app"
@@ -131,27 +74,8 @@
             }
           }
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConfigListResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/ConfigurationReport"
         },
         "parameters": [
           {
@@ -160,7 +84,8 @@
             "required": false,
             "schema": {
               "type": "boolean"
-            }
+            },
+            "description": "true lists every setting, including those still at their default; otherwise only the settings you changed."
           }
         ],
         "x-capabilities": []
@@ -181,27 +106,8 @@
             }
           }
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConfigGetResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/AppConfigurationEntry"
         },
         "parameters": [
           {
@@ -210,7 +116,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Setting name, as shown by config list --all true."
           }
         ],
         "x-capabilities": []
@@ -232,27 +139,8 @@
             }
           }
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConfigSetResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/AppConfigurationEntry"
         },
         "parameters": [
           {
@@ -261,18 +149,20 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Setting name, as shown by config list --all true."
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ConfigSetBody"
-              }
+        "x-body": {
+          "properties": {
+            "value": {
+              "type": "string",
+              "description": "New value as text: true or false for an on/off setting, otherwise the setting's text. A value equal to the default removes the override."
             }
-          }
+          },
+          "required": [
+            "value"
+          ]
         },
         "x-capabilities": []
       },
@@ -290,27 +180,8 @@
             }
           }
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConfigUnsetResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/AppConfigurationEntry"
         },
         "parameters": [
           {
@@ -319,7 +190,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Setting name, as shown by config list --all true."
           }
         ],
         "x-capabilities": []
@@ -336,27 +208,8 @@
           ],
           "bindings": {}
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConfigReloadResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/ValidationReport"
         },
         "x-capabilities": []
       }
@@ -376,37 +229,17 @@
             }
           }
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
+        "x-result": {
+          "$ref": "#/components/schemas/ValidationReport"
+        },
+        "x-body": {
+          "properties": {
             "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConfigValidateResult"
-                }
-              }
+              "type": "string",
+              "description": "TOML text to check in place of the config file. Omit to check the file on disk."
             }
           },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
-        },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ConfigValidateBody"
-              }
-            }
-          }
+          "required": []
         },
         "x-capabilities": []
       }
@@ -421,27 +254,8 @@
           ],
           "bindings": {}
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BlockingStateResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/BlockingState"
         },
         "x-capabilities": [
           "running-app"
@@ -458,27 +272,8 @@
           ],
           "bindings": {}
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BlockingStateResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/BlockingState"
         },
         "x-capabilities": [
           "running-app"
@@ -495,27 +290,8 @@
           ],
           "bindings": {}
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BlockingStateResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/BlockingState"
         },
         "x-capabilities": [
           "running-app"
@@ -533,27 +309,8 @@
           ],
           "bindings": {}
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RuleListResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/RuleList"
         },
         "x-capabilities": [
           "running-app"
@@ -579,40 +336,30 @@
             }
           }
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RuleResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/Rule"
         },
         "x-capabilities": [
           "running-app"
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RuleAddBody"
-              }
+        "x-body": {
+          "properties": {
+            "pattern": {
+              "type": "string",
+              "description": "A domain such as reddit.com, *.reddit.com, a URL, or a regex."
+            },
+            "kind": {
+              "type": "string",
+              "description": "domain (matches the name and its subdomains) or regex (case-insensitive, unanchored). Default: regex when written /like this/, else domain."
+            },
+            "action": {
+              "type": "string",
+              "description": "block (default) or allow. Allow rules override block rules."
             }
-          }
+          },
+          "required": [
+            "pattern"
+          ]
         }
       }
     },
@@ -643,27 +390,8 @@
             }
           }
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RuleResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/Rule"
         },
         "x-capabilities": [
           "running-app"
@@ -674,20 +402,31 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string",
-              "description": "Rule ID, unique ID prefix, or exact pattern."
-            }
+              "type": "string"
+            },
+            "description": "Rule ID, unique ID prefix, or exact pattern."
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RuleUpdateBody"
-              }
+        "x-body": {
+          "properties": {
+            "pattern": {
+              "type": "string",
+              "description": "New pattern: a domain such as reddit.com, *.reddit.com, a URL, or a regex. Without --kind, the kind is worked out again from how it is written."
+            },
+            "kind": {
+              "type": "string",
+              "description": "domain (matches the name and its subdomains) or regex (case-insensitive, unanchored). Default: regex when written /like this/, else domain."
+            },
+            "action": {
+              "type": "string",
+              "description": "block or allow."
+            },
+            "enabled": {
+              "type": "boolean",
+              "description": "true turns the rule on; false turns it off without removing it."
             }
-          }
+          },
+          "required": []
         }
       },
       "delete": {
@@ -704,27 +443,8 @@
             }
           }
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RuleResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/Rule"
         },
         "x-capabilities": [
           "running-app"
@@ -735,9 +455,9 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string",
-              "description": "Rule ID, unique ID prefix, or exact pattern."
-            }
+              "type": "string"
+            },
+            "description": "Rule ID, unique ID prefix, or exact pattern."
           }
         ]
       }
@@ -756,27 +476,8 @@
             }
           }
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RuleTestResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/RuleTest"
         },
         "x-capabilities": [
           "running-app"
@@ -788,7 +489,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "description": "Domain name to check, such as www.reddit.com. Case and a trailing dot are ignored."
           }
         ]
       }
@@ -807,27 +509,8 @@
             }
           }
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ActivityResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/Activity"
         },
         "x-capabilities": [
           "running-app"
@@ -839,7 +522,8 @@
             "required": false,
             "schema": {
               "type": "integer"
-            }
+            },
+            "description": "Most domains to list, newest first (default 20)."
           }
         ]
       }
@@ -855,27 +539,8 @@
           ],
           "bindings": {}
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BlockingStateResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/BlockingState"
         },
         "x-capabilities": [
           "running-app"
@@ -897,40 +562,22 @@
             }
           }
         },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BlockingStateResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/BlockingState"
         },
         "x-capabilities": [
           "running-app"
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TunnelRemoveBody"
-              }
+        "x-body": {
+          "properties": {
+            "force": {
+              "type": "boolean",
+              "description": "Confirm removing the VPN configuration."
             }
-          }
+          },
+          "required": [
+            "force"
+          ]
         },
         "x-destructive": true
       }
@@ -950,37 +597,19 @@
             }
           }
         },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BrowserRestartBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BrowserRestartResult"
-                }
-              }
+        "x-body": {
+          "properties": {
+            "force": {
+              "type": "boolean",
+              "description": "Confirm quitting and relaunching the default browser; unsubmitted form text is lost."
             }
           },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+          "required": [
+            "force"
+          ]
+        },
+        "x-result": {
+          "$ref": "#/components/schemas/BrowserRestart"
         },
         "x-capabilities": [
           "running-app"
@@ -1012,41 +641,22 @@
             "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "description": "One day, YYYY-MM-DD. Overrides --days."
-            }
+              "type": "string"
+            },
+            "description": "One day, YYYY-MM-DD. Overrides --days."
           },
           {
             "name": "days",
             "in": "query",
             "required": false,
             "schema": {
-              "type": "integer",
-              "description": "How many recent days, 1-366 (default 7)."
-            }
+              "type": "integer"
+            },
+            "description": "How many recent days, 1-366 (default 7)."
           }
         ],
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatsResult"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+        "x-result": {
+          "$ref": "#/components/schemas/Stats"
         },
         "x-capabilities": [
           "running-app"
@@ -1068,37 +678,19 @@
             }
           }
         },
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StatsClearBody"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Operation completed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StatsResult"
-                }
-              }
+        "x-body": {
+          "properties": {
+            "force": {
+              "type": "boolean",
+              "description": "Confirm deleting all recorded stats."
             }
           },
-          "default": {
-            "description": "Operation failed",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResult"
-                }
-              }
-            }
-          }
+          "required": [
+            "force"
+          ]
+        },
+        "x-result": {
+          "$ref": "#/components/schemas/Stats"
         },
         "x-capabilities": [
           "running-app"
@@ -1131,43 +723,6 @@
         },
         "required": [
           "message"
-        ],
-        "additionalProperties": false
-      },
-      "Error": {
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string"
-          },
-          "message": {
-            "type": "string"
-          },
-          "details": {
-            "type": "object",
-            "additionalProperties": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "code",
-          "message"
-        ],
-        "additionalProperties": false
-      },
-      "ErrorResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "error": {
-            "$ref": "#/components/schemas/Error"
-          }
-        },
-        "required": [
-          "error"
         ],
         "additionalProperties": false
       },
@@ -1269,172 +824,6 @@
           "isFrontmost",
           "blocking"
         ]
-      },
-      "StatusResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/AppStatus"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
-      "ShowResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/Message"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
-      "QuitResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/Message"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
-      "ConfigListResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/ConfigurationReport"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
-      "ConfigGetResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/AppConfigurationEntry"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
-      "ConfigSetResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/AppConfigurationEntry"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
-      "ConfigSetBody": {
-        "type": "object",
-        "properties": {
-          "value": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "value"
-        ],
-        "additionalProperties": false
-      },
-      "ConfigUnsetResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/AppConfigurationEntry"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
-      "ConfigReloadResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/ValidationReport"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
-      "ConfigValidateResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/ValidationReport"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
-      "ConfigValidateBody": {
-        "type": "object",
-        "properties": {
-          "content": {
-            "type": "string"
-          }
-        },
-        "required": [],
-        "additionalProperties": false
       },
       "BlockingState": {
         "type": "object",
@@ -1603,128 +992,6 @@
         ],
         "additionalProperties": false
       },
-      "RuleAddBody": {
-        "type": "object",
-        "properties": {
-          "pattern": {
-            "type": "string",
-            "description": "A domain such as reddit.com, *.reddit.com, a URL, or a regex."
-          },
-          "kind": {
-            "type": "string",
-            "description": "domain (matches the name and its subdomains) or regex (case-insensitive, unanchored). Default: regex when written /like this/, else domain."
-          },
-          "action": {
-            "type": "string",
-            "description": "block (default) or allow. Allow rules override block rules."
-          }
-        },
-        "required": [
-          "pattern"
-        ],
-        "additionalProperties": false
-      },
-      "RuleUpdateBody": {
-        "type": "object",
-        "properties": {
-          "pattern": {
-            "type": "string"
-          },
-          "kind": {
-            "type": "string",
-            "description": "domain (matches the name and its subdomains) or regex (case-insensitive, unanchored). Default: regex when written /like this/, else domain."
-          },
-          "action": {
-            "type": "string",
-            "description": "block or allow."
-          },
-          "enabled": {
-            "type": "boolean"
-          }
-        },
-        "required": [],
-        "additionalProperties": false
-      },
-      "BlockingStateResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/BlockingState"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
-      "RuleListResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/RuleList"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
-      "RuleResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/Rule"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
-      "RuleTestResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/RuleTest"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
-      "ActivityResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/Activity"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
       "TunnelStatus": {
         "type": "object",
         "description": "Bouncer's DNS tunnel (a Network Extension VPN configuration that only handles DNS).",
@@ -1741,19 +1008,6 @@
         "required": [
           "installed",
           "connected"
-        ],
-        "additionalProperties": false
-      },
-      "TunnelRemoveBody": {
-        "type": "object",
-        "properties": {
-          "force": {
-            "type": "boolean",
-            "description": "Confirm removing the VPN configuration."
-          }
-        },
-        "required": [
-          "force"
         ],
         "additionalProperties": false
       },
@@ -1778,35 +1032,6 @@
         "required": [
           "restarted",
           "message"
-        ],
-        "additionalProperties": false
-      },
-      "BrowserRestartResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/BrowserRestart"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
-      "BrowserRestartBody": {
-        "type": "object",
-        "properties": {
-          "force": {
-            "type": "boolean",
-            "description": "Confirm quitting and relaunching the default browser; unsubmitted form text is lost."
-          }
-        },
-        "required": [
-          "force"
         ],
         "additionalProperties": false
       },
@@ -1889,35 +1114,6 @@
           "days",
           "todayAttempts",
           "totalAttempts"
-        ],
-        "additionalProperties": false
-      },
-      "StatsResult": {
-        "type": "object",
-        "properties": {
-          "requestId": {
-            "type": "string"
-          },
-          "data": {
-            "$ref": "#/components/schemas/Stats"
-          }
-        },
-        "required": [
-          "requestId",
-          "data"
-        ],
-        "additionalProperties": false
-      },
-      "StatsClearBody": {
-        "type": "object",
-        "properties": {
-          "force": {
-            "type": "boolean",
-            "description": "Confirm deleting all recorded stats."
-          }
-        },
-        "required": [
-          "force"
         ],
         "additionalProperties": false
       }

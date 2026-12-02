@@ -292,8 +292,8 @@ public enum APIOperations {
         public typealias Input = APIInputs.ActivityList
         public typealias Output = Components.Schemas.Activity
         public static let definition: OperationDefinition = .init(id: "activityList", command: ["activity"], summary: "Recently blocked domains", method: "GET", path: "/v1/activity", fields: [
-            .init(name: "limit", location: "query", type: "integer", required: false, nullable: false, option: "--limit", argument: nil, description: "")
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/ActivityResult", capabilities: ["running-app"])
+            .init(name: "limit", location: "query", type: "integer", required: false, nullable: false, option: "--limit", argument: nil, description: "Most domains to list, newest first (default 20).")
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/Activity", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.activityList(input)
@@ -304,7 +304,7 @@ public enum APIOperations {
         public typealias Output = Components.Schemas.BlockingState
         public static let definition: OperationDefinition = .init(id: "blockingOff", command: ["off"], summary: "Turn blocking off", method: "POST", path: "/v1/blocking/off", fields: [
 
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/BlockingStateResult", capabilities: ["running-app"])
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/BlockingState", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.blockingOff(input)
@@ -315,7 +315,7 @@ public enum APIOperations {
         public typealias Output = Components.Schemas.BlockingState
         public static let definition: OperationDefinition = .init(id: "blockingOn", command: ["on"], summary: "Turn blocking on", method: "POST", path: "/v1/blocking/on", fields: [
 
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/BlockingStateResult", capabilities: ["running-app"])
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/BlockingState", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.blockingOn(input)
@@ -326,7 +326,7 @@ public enum APIOperations {
         public typealias Output = Components.Schemas.BlockingState
         public static let definition: OperationDefinition = .init(id: "blockingToggle", command: ["toggle"], summary: "Toggle blocking", method: "POST", path: "/v1/blocking/toggle", fields: [
 
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/BlockingStateResult", capabilities: ["running-app"])
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/BlockingState", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.blockingToggle(input)
@@ -337,7 +337,7 @@ public enum APIOperations {
         public typealias Output = Components.Schemas.BrowserRestart
         public static let definition: OperationDefinition = .init(id: "browserRestart", command: ["browser", "restart"], summary: "Quit and relaunch the default browser so it drops connections to newly blocked sites", method: "POST", path: "/v1/browser/restart", fields: [
             .init(name: "force", location: "body", type: "boolean", required: true, nullable: false, option: "--force", argument: nil, description: "Confirm quitting and relaunching the default browser; unsubmitted form text is lost.")
-        ], destructive: true, upload: false, download: false, responseSchema: "#/components/schemas/BrowserRestartResult", capabilities: ["running-app"])
+        ], destructive: true, upload: false, download: false, responseSchema: "#/components/schemas/BrowserRestart", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.browserRestart(input)
@@ -347,8 +347,8 @@ public enum APIOperations {
         public typealias Input = APIInputs.ConfigGet
         public typealias Output = Components.Schemas.AppConfigurationEntry
         public static let definition: OperationDefinition = .init(id: "configGet", command: ["config", "get"], summary: "Config get", method: "GET", path: "/v1/configuration/{key}", fields: [
-            .init(name: "key", location: "path", type: "string", required: true, nullable: false, option: nil, argument: 0, description: "")
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/ConfigGetResult", capabilities: [])
+            .init(name: "key", location: "path", type: "string", required: true, nullable: false, option: nil, argument: 0, description: "Setting name, as shown by config list --all true.")
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/AppConfigurationEntry", capabilities: [])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await configuration.configGet(input)
@@ -358,8 +358,8 @@ public enum APIOperations {
         public typealias Input = APIInputs.ConfigList
         public typealias Output = Components.Schemas.ConfigurationReport
         public static let definition: OperationDefinition = .init(id: "configList", command: ["config", "list"], summary: "Config list", method: "GET", path: "/v1/configuration", fields: [
-            .init(name: "all", location: "query", type: "boolean", required: false, nullable: false, option: "--all", argument: nil, description: "")
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/ConfigListResult", capabilities: [])
+            .init(name: "all", location: "query", type: "boolean", required: false, nullable: false, option: "--all", argument: nil, description: "true lists every setting, including those still at their default; otherwise only the settings you changed.")
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/ConfigurationReport", capabilities: [])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await configuration.configList(input)
@@ -370,7 +370,7 @@ public enum APIOperations {
         public typealias Output = Components.Schemas.ValidationReport
         public static let definition: OperationDefinition = .init(id: "configReload", command: ["config", "reload"], summary: "Config reload", method: "POST", path: "/v1/configuration/reload", fields: [
 
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/ConfigReloadResult", capabilities: [])
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/ValidationReport", capabilities: [])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await configuration.configReload(input)
@@ -380,9 +380,9 @@ public enum APIOperations {
         public typealias Input = APIInputs.ConfigSet
         public typealias Output = Components.Schemas.AppConfigurationEntry
         public static let definition: OperationDefinition = .init(id: "configSet", command: ["config", "set"], summary: "Config set", method: "PUT", path: "/v1/configuration/{key}", fields: [
-            .init(name: "key", location: "path", type: "string", required: true, nullable: false, option: nil, argument: 0, description: ""),
-            .init(name: "value", location: "body", type: "string", required: true, nullable: false, option: "--value", argument: nil, description: "")
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/ConfigSetResult", capabilities: [])
+            .init(name: "key", location: "path", type: "string", required: true, nullable: false, option: nil, argument: 0, description: "Setting name, as shown by config list --all true."),
+            .init(name: "value", location: "body", type: "string", required: true, nullable: false, option: "--value", argument: nil, description: "New value as text: true or false for an on/off setting, otherwise the setting\'s text. A value equal to the default removes the override.")
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/AppConfigurationEntry", capabilities: [])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await configuration.configSet(input)
@@ -392,8 +392,8 @@ public enum APIOperations {
         public typealias Input = APIInputs.ConfigUnset
         public typealias Output = Components.Schemas.AppConfigurationEntry
         public static let definition: OperationDefinition = .init(id: "configUnset", command: ["config", "unset"], summary: "Config unset", method: "DELETE", path: "/v1/configuration/{key}", fields: [
-            .init(name: "key", location: "path", type: "string", required: true, nullable: false, option: nil, argument: 0, description: "")
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/ConfigUnsetResult", capabilities: [])
+            .init(name: "key", location: "path", type: "string", required: true, nullable: false, option: nil, argument: 0, description: "Setting name, as shown by config list --all true.")
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/AppConfigurationEntry", capabilities: [])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await configuration.configUnset(input)
@@ -403,8 +403,8 @@ public enum APIOperations {
         public typealias Input = APIInputs.ConfigValidate
         public typealias Output = Components.Schemas.ValidationReport
         public static let definition: OperationDefinition = .init(id: "configValidate", command: ["config", "validate"], summary: "Config validate", method: "POST", path: "/v1/configuration/validate", fields: [
-            .init(name: "content", location: "body", type: "string", required: false, nullable: false, option: "--content", argument: nil, description: "")
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/ConfigValidateResult", capabilities: [])
+            .init(name: "content", location: "body", type: "string", required: false, nullable: false, option: "--content", argument: nil, description: "TOML text to check in place of the config file. Omit to check the file on disk.")
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/ValidationReport", capabilities: [])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await configuration.configValidate(input)
@@ -415,7 +415,7 @@ public enum APIOperations {
         public typealias Output = Components.Schemas.Message
         public static let definition: OperationDefinition = .init(id: "quit", command: ["quit"], summary: "Quit", method: "POST", path: "/v1/app/quit", fields: [
 
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/QuitResult", capabilities: ["running-app"])
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/Message", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.quit(input)
@@ -428,7 +428,7 @@ public enum APIOperations {
             .init(name: "action", location: "body", type: "string", required: false, nullable: false, option: "--action", argument: nil, description: "block (default) or allow. Allow rules override block rules."),
             .init(name: "kind", location: "body", type: "string", required: false, nullable: false, option: "--kind", argument: nil, description: "domain (matches the name and its subdomains) or regex (case-insensitive, unanchored). Default: regex when written /like this/, else domain."),
             .init(name: "pattern", location: "body", type: "string", required: true, nullable: false, option: nil, argument: 0, description: "A domain such as reddit.com, *.reddit.com, a URL, or a regex.")
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/RuleResult", capabilities: ["running-app"])
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/Rule", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.ruleAdd(input)
@@ -439,7 +439,7 @@ public enum APIOperations {
         public typealias Output = Components.Schemas.RuleList
         public static let definition: OperationDefinition = .init(id: "ruleList", command: ["rules", "list"], summary: "List block and allow rules", method: "GET", path: "/v1/rules", fields: [
 
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/RuleListResult", capabilities: ["running-app"])
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/RuleList", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.ruleList(input)
@@ -450,7 +450,7 @@ public enum APIOperations {
         public typealias Output = Components.Schemas.Rule
         public static let definition: OperationDefinition = .init(id: "ruleRemove", command: ["rules", "remove"], summary: "Remove a rule", method: "DELETE", path: "/v1/rules/{id}", fields: [
             .init(name: "id", location: "path", type: "string", required: true, nullable: false, option: nil, argument: 0, description: "Rule ID, unique ID prefix, or exact pattern.")
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/RuleResult", capabilities: ["running-app"])
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/Rule", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.ruleRemove(input)
@@ -460,8 +460,8 @@ public enum APIOperations {
         public typealias Input = APIInputs.RuleTest
         public typealias Output = Components.Schemas.RuleTest
         public static let definition: OperationDefinition = .init(id: "ruleTest", command: ["test"], summary: "Show how a domain would be treated", method: "GET", path: "/v1/test", fields: [
-            .init(name: "domain", location: "query", type: "string", required: true, nullable: false, option: nil, argument: 0, description: "")
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/RuleTestResult", capabilities: ["running-app"])
+            .init(name: "domain", location: "query", type: "string", required: true, nullable: false, option: nil, argument: 0, description: "Domain name to check, such as www.reddit.com. Case and a trailing dot are ignored.")
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/RuleTest", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.ruleTest(input)
@@ -472,11 +472,11 @@ public enum APIOperations {
         public typealias Output = Components.Schemas.Rule
         public static let definition: OperationDefinition = .init(id: "ruleUpdate", command: ["rules", "update"], summary: "Edit, enable, or disable a rule", method: "PATCH", path: "/v1/rules/{id}", fields: [
             .init(name: "action", location: "body", type: "string", required: false, nullable: false, option: "--action", argument: nil, description: "block or allow."),
-            .init(name: "enabled", location: "body", type: "boolean", required: false, nullable: false, option: "--enabled", argument: nil, description: ""),
+            .init(name: "enabled", location: "body", type: "boolean", required: false, nullable: false, option: "--enabled", argument: nil, description: "true turns the rule on; false turns it off without removing it."),
             .init(name: "id", location: "path", type: "string", required: true, nullable: false, option: nil, argument: 0, description: "Rule ID, unique ID prefix, or exact pattern."),
             .init(name: "kind", location: "body", type: "string", required: false, nullable: false, option: "--kind", argument: nil, description: "domain (matches the name and its subdomains) or regex (case-insensitive, unanchored). Default: regex when written /like this/, else domain."),
-            .init(name: "pattern", location: "body", type: "string", required: false, nullable: false, option: "--pattern", argument: nil, description: "")
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/RuleResult", capabilities: ["running-app"])
+            .init(name: "pattern", location: "body", type: "string", required: false, nullable: false, option: "--pattern", argument: nil, description: "New pattern: a domain such as reddit.com, *.reddit.com, a URL, or a regex. Without --kind, the kind is worked out again from how it is written.")
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/Rule", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.ruleUpdate(input)
@@ -487,7 +487,7 @@ public enum APIOperations {
         public typealias Output = Components.Schemas.Message
         public static let definition: OperationDefinition = .init(id: "show", command: ["show"], summary: "Show", method: "POST", path: "/v1/app/show", fields: [
 
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/ShowResult", capabilities: ["running-app"])
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/Message", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.show(input)
@@ -498,7 +498,7 @@ public enum APIOperations {
         public typealias Output = Components.Schemas.Stats
         public static let definition: OperationDefinition = .init(id: "statsClear", command: ["stats", "clear"], summary: "Delete all recorded stats", method: "POST", path: "/v1/stats/clear", fields: [
             .init(name: "force", location: "body", type: "boolean", required: true, nullable: false, option: "--force", argument: nil, description: "Confirm deleting all recorded stats.")
-        ], destructive: true, upload: false, download: false, responseSchema: "#/components/schemas/StatsResult", capabilities: ["running-app"])
+        ], destructive: true, upload: false, download: false, responseSchema: "#/components/schemas/Stats", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.statsClear(input)
@@ -510,7 +510,7 @@ public enum APIOperations {
         public static let definition: OperationDefinition = .init(id: "statsShow", command: ["stats", "show"], summary: "Denied attempts per day and site", method: "GET", path: "/v1/stats", fields: [
             .init(name: "date", location: "query", type: "string", required: false, nullable: false, option: "--date", argument: nil, description: "One day, YYYY-MM-DD. Overrides --days."),
             .init(name: "days", location: "query", type: "integer", required: false, nullable: false, option: "--days", argument: nil, description: "How many recent days, 1-366 (default 7).")
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/StatsResult", capabilities: ["running-app"])
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/Stats", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.statsShow(input)
@@ -521,7 +521,7 @@ public enum APIOperations {
         public typealias Output = Components.Schemas.AppStatus
         public static let definition: OperationDefinition = .init(id: "status", command: ["status"], summary: "Status", method: "GET", path: "/v1/app/status", fields: [
 
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/StatusResult", capabilities: ["running-app"])
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/AppStatus", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.status(input)
@@ -532,7 +532,7 @@ public enum APIOperations {
         public typealias Output = Components.Schemas.BlockingState
         public static let definition: OperationDefinition = .init(id: "tunnelInstall", command: ["tunnel", "install"], summary: "Install or repair Bouncer\'s DNS tunnel configuration (macOS asks you to allow it once)", method: "POST", path: "/v1/tunnel/install", fields: [
 
-        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/BlockingStateResult", capabilities: ["running-app"])
+        ], destructive: false, upload: false, download: false, responseSchema: "#/components/schemas/BlockingState", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.tunnelInstall(input)
@@ -543,7 +543,7 @@ public enum APIOperations {
         public typealias Output = Components.Schemas.BlockingState
         public static let definition: OperationDefinition = .init(id: "tunnelRemove", command: ["tunnel", "remove"], summary: "Turn blocking off and remove the tunnel configuration", method: "POST", path: "/v1/tunnel/remove", fields: [
             .init(name: "force", location: "body", type: "boolean", required: true, nullable: false, option: "--force", argument: nil, description: "Confirm removing the VPN configuration.")
-        ], destructive: true, upload: false, download: false, responseSchema: "#/components/schemas/BlockingStateResult", capabilities: ["running-app"])
+        ], destructive: true, upload: false, download: false, responseSchema: "#/components/schemas/BlockingState", capabilities: ["running-app"])
         public static func perform(_ input: Input, application: any ApplicationOperations, configuration: any ConfigurationOperations) async throws -> Output {
             try definition.validate(JSONValue.encode(input))
             return try await application.tunnelRemove(input)
