@@ -1,7 +1,7 @@
 # Bouncer
 
 <p align="center">
-  <img src="docs/icon.png" width="128" height="128" alt="Bouncer app icon: a white shield with a no-entry bar on deep teal">
+  <img src="Bouncer/docs/icon.png" width="128" height="128" alt="Bouncer app icon: a white shield with a no-entry bar on deep teal">
 </p>
 
 Bouncer is a native macOS menu bar app that blocks the sites you don't want to
@@ -11,7 +11,7 @@ global hotkey, or the bundled `bouncer` command-line tool, and **quitting Bounce
 always removes every block**.
 
 <p align="center">
-  <img src="docs/menu.png" width="340" alt="Bouncer's menu bar panel: a blocking switch, a field to add rules, the rule list with an allow rule, and recently blocked domains">
+  <img src="Bouncer/docs/menu.png" width="340" alt="Bouncer's menu bar panel: a blocking switch, a field to add rules, the rule list with an allow rule, and recently blocked domains">
 </p>
 
 ## Features
@@ -41,7 +41,7 @@ Requirements: macOS 14 or later, Xcode 26, [mise](https://mise.jdx.dev), and an
 Apple Developer Program membership (for the Network Extension capability).
 
 ```sh
-git clone https://github.com/danielcorin/Bouncer.git && cd Bouncer
+git clone https://github.com/danielcorin/Bouncer.git && cd Bouncer/Bouncer   # the app's folder
 mise install
 cp Configuration/Local.xcconfig.example Configuration/Local.xcconfig
 # Edit Local.xcconfig: set DEVELOPMENT_TEAM to your Team ID and
@@ -169,6 +169,9 @@ every app's DNS. So Bouncer filters DNS inside a Network Extension:
 
 ## Development
 
+The app is in the `Bouncer/` folder; `tools/` beside it holds release scripts shared with my
+other apps. Run these from `Bouncer/`:
+
 ```sh
 mise install
 scripts/generate-api.sh      # after editing API/openapi.yaml
@@ -189,11 +192,11 @@ requests run `scripts/verify.sh` in CI. Targets:
 - `Sources/App` — status item, menu bar panel, Settings and About windows, Carbon hotkey
 - `Sources/CLI` — generated commands plus renderers in `Custom/`
 
-Follow [docs/interface-consistency.md](docs/interface-consistency.md) when adding a
+Follow [docs/interface-consistency.md](Bouncer/docs/interface-consistency.md) when adding a
 feature: contract in `API/openapi.yaml`, implementation in `BouncerService`, a
 scenario in `TestsSupport/AppScenarios.swift`, UI calling the same service.
 
 ## License
 
 Bouncer is available under the [Apache License 2.0](LICENSE). Third-party
-components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+components are listed in [THIRD_PARTY_NOTICES.md](Bouncer/THIRD_PARTY_NOTICES.md).

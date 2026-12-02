@@ -43,3 +43,6 @@ installation or release. CloudKit checks require real provisioning and the same
 long-lived container on both platforms. Report unavailable CI enforcement or device
 verification explicitly; the gate uses compiler results and assertions, with no
 LLM pass/fail step.
+
+DNS blocking can't cut connections that already exist, so a "site still loads" report may just be a browser
+reusing an open connection. macOS runs one VPN at a time, so another installed VPN client conflicts with the tunnel.
