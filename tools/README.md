@@ -13,7 +13,7 @@ still works from an app folder). Fix behavior here, never in a wrapper.
 | `test-cli-coverage.py` | Self-test for `verify-no-coverage.sh` (run it after changing that script) |
 | `public.sh` | Publishes a public app to its own repository: the app's folder, the packages it uses, and these tools (see below) |
 | `lib/macapp.sh` | Finds the app folder and loads its `app.conf` |
-| `lib/copy-checkout.sh` | A private, git-consistent copy of one app's checkout (gate runs, clean installs) |
+| `lib/copy-checkout.sh` | A private, git-consistent copy of one app's checkout (gate runs, clean installs); `sync_checkout` keeps one at a fixed path between runs and rewrites only the files that differ, so its builds stay incremental |
 
 ## Per-app settings: `<App>/app.conf`
 
@@ -29,6 +29,8 @@ Non-secret bash, read by every tool. Only what can't be derived:
 | `REQUIRE_CK_SHARING` | `0` | release: require `CKSharingSupported` |
 | `RELEASE_TAG_PREFIX` | `<App>-` | release: tags are `<App>-v<version>` |
 | `VERIFY_TEST_WORKERS` | unset (xcodebuild's default) | gate: run the unit tests in this many processes at once |
+| `IPHONE_BUILD_DESTINATION` | `generic/platform=iOS Simulator` | gate: where the iPhone target is built; `generic/platform=iOS` for an app that uses what the Simulator lacks (ScreenCaptureKit) |
+| `IPHONE_CONFIGURATION` | `Debug` | the `build-to-iphone` skill's `deploy.sh`, when `--configuration` is left out: the build a phone install gets |
 
 ## Generated-CLI apps: `automation/`
 
@@ -39,11 +41,13 @@ from the folder they are run in.
 
 | Script | What it does |
 |---|---|
-| `verify.sh` | The gate. Prints `VERIFY <step> PASS\|FAIL` per step and `VERIFY RESULT PASS` at the end; `--only a,b` and `--from step` run part of it; `--help` lists the app's steps |
+| `verify.sh` | The gate. Runs its steps at once wherever one doesn't need another's output, printing `VERIFY <step> PASS\|FAIL` as each ends and `VERIFY RESULT PASS` at the end; `--only a,b` and `--from step` run part of it; `--scope auto` skips the slower steps the change can't reach; `--help` lists the app's steps |
+| `gate-scope.py` | For `verify.sh --scope auto`: which steps the changed files reach, from the targets in the app's project spec. A file no target holds runs everything. Skipping rests on HEAD passing every step, which a nightly full run checks |
 | `generate-api.sh` | `--write` generates an app's API sources from `API/openapi.yaml`; `--check` (the gate's `generated` step) fails when the committed ones differ |
 | `format-openapi.py`, `generated-files.py` | The compact contract's fixed form and its expansion; putting generated files in place or comparing them |
 | `check-dependencies.py`, `prepare-xcode.sh` | One set of dependency pins for the packages and Xcode; `project.yml`'s `postGenCommand` |
 | `check-ui-boundary.py`, `test-verification.py` | UI targets reach stores only through `*ReadAccess` protocols; the check's own regression fixtures |
+| `check-target-sources.py` | A target that lists Swift files one by one (a test bundle, an extension) builds every file they use a type from, named before the build fails; fixtures in `test-verification.py` |
 | `test-generator.py` | The generator refuses invalid contracts before writing anything |
 | `test-compiler-boundary.py` | The compiler rejects direct persistence writes from UI code; an app adds its own probes in `scripts/compiler-boundary-probes.py` |
 | `test-scenarios.py` | Every operation's Swift scenario over each transport: direct, CLI, and HTTP where the app serves it |
