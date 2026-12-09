@@ -19,6 +19,7 @@ generation() { python3 -c 'import json, sys; print(json.load(open("API/generatio
 module="$(generation coreModule)"
 http="$(generation http)"
 # The spec has one fixed JSON form, so scripted edits (load, change, dump) touch only their own lines.
+spec_before="$(cksum < API/openapi.yaml)"
 python3 "$SCRIPT_DIR/format-openapi.py" "$mode"
 swift build --package-path "$package" --product app-interface >&2
 swift build --package-path "$package" --product swift-openapi-generator >&2
@@ -47,4 +48,21 @@ fi
 rm -f "$document"
 # An app's own generation step, when it has one (forwarding methods written from the operations).
 if [[ -f scripts/generate-forwarding.py ]]; then python3 scripts/generate-forwarding.py "$output"; fi
-python3 "$SCRIPT_DIR/generated-files.py" "$mode" "$output"
+changed="$output/changed-files"
+python3 "$SCRIPT_DIR/generated-files.py" "$mode" "$output" "$changed"
+# Run from an Agents chat, claim what this run rewrote, so the chat's ledger counts the generated lines (and the spec,
+# when it was edited by script or reformatted here) as the chat's, without a separate `agents chat claim`. Only the
+# files this run changed, so another chat's unclaimed lines elsewhere stay unknown. Best effort: a chat whose folder
+# isn't this app, or an older agents CLI, leaves them unclaimed and says so.
+if [[ "$mode" == --write && -n "${AGENTS_CHAT_ID:-}" ]] && command -v agents >/dev/null 2>&1; then
+    [[ "$(cksum < API/openapi.yaml)" == "$spec_before" ]] || echo "API/openapi.yaml" >> "$changed"
+    if [[ -s "$changed" ]]; then
+        claim=()
+        while IFS= read -r file; do claim+=("$APP_ROOT/$file"); done < "$changed"
+        if agents chat claim "$AGENTS_CHAT_ID" "${claim[@]}" >/dev/null 2>&1; then
+            echo "Claimed ${#claim[@]} changed file(s) for chat $AGENTS_CHAT_ID." >&2
+        else
+            echo "Couldn't claim the changed files for chat $AGENTS_CHAT_ID; run agents chat claim on them." >&2
+        fi
+    fi
+fi

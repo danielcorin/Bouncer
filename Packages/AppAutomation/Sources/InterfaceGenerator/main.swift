@@ -5,6 +5,13 @@ typealias Object = [String: Any]
 struct GenerationError: Error, CustomStringConvertible { var description: String }
 func fail(_ message: String) throws -> Never { throw GenerationError(description: message) }
 func q(_ value: String) -> String { String(reflecting: value) }
+/// A multi-line raw string literal holding `value` line for line, at the left margin (the closing delimiter is too, so
+/// Swift strips no indentation). It takes as many `#` as it needs that no `"#…` or `\#…` in the text ends or escapes it.
+func rawLiteral(_ value: String) -> String {
+    var hashes = "#"
+    while value.contains("\"" + hashes) || value.contains("\\" + hashes) { hashes += "#" }
+    return "\(hashes)\"\"\"\n\(value)\n\"\"\"\(hashes)"
+}
 func name(_ value: String) -> String { value.split(separator: "-").map { $0.prefix(1).uppercased() + $0.dropFirst() }.joined() }
 func object(_ value: Any?) -> Object { value as? Object ?? [:] }
 func string(_ value: Any?) -> String { value as? String ?? "" }
@@ -204,11 +211,13 @@ do {
     }
     try write("Sources/Shared/API/Generated/AutomationOperations.swift", shared)
     let contract: Any = try expandedURL.map { try JSONSerialization.jsonObject(with: Data(contentsOf: $0)) } ?? doc
-    let specData = try JSONSerialization.data(withJSONObject: contract, options: [.sortedKeys, .withoutEscapingSlashes])
+    // One line per key, so two chats that change different operations change different lines of Contract.swift; on
+    // one line, the whole spec was a single edit every API change collided on (Dan, 2026-12-09).
+    let specData = try JSONSerialization.data(withJSONObject: contract, options: [.sortedKeys, .withoutEscapingSlashes, .prettyPrinted])
     let catalog = "import Foundation\nimport AutomationRuntime\npublic enum GeneratedCatalog {\n    public static let operations: [OperationDefinition] = [\n" + operations.map { "        APIOperations.\($0.upper).definition" }.joined(separator: ",\n") + "\n    ]\n}\n"
     try write("Sources/Shared/API/Generated/AutomationCatalog.swift", catalog)
     // The spec itself is for `api schema`, so it goes to the CLI rather than into every target that links the catalog.
-    try write("Sources/CLI/Generated/Contract.swift", "enum GeneratedContract {\n    static let openAPI: String = \(q(String(decoding: specData, as: UTF8.self)))\n}\n")
+    try write("Sources/CLI/Generated/Contract.swift", "enum GeneratedContract {\n    static let openAPI: String = \(rawLiteral(String(decoding: specData, as: UTF8.self)))\n}\n")
     var cli = "import Foundation\nimport AutomationCLI\nimport \(module)\n\nenum GeneratedCLI {\n"
     for op in operations {
         // Positionals are optional to the parser (--input-file can supply them), so the generated usage line marks

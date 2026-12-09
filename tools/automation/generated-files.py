@@ -21,11 +21,18 @@ def contents(root):
 
 mode, generated = sys.argv[1], Path(sys.argv[2])
 if mode == "--write":
+    before = contents(ROOT)
     for directory in DIRECTORIES:
         shutil.rmtree(ROOT / directory, ignore_errors=True)
         # A CLI-only app generates no HTTP sources.
         if (generated / directory).is_dir():
             shutil.copytree(generated / directory, ROOT / directory)
+    # With a third argument, the files this run changed (written, rewritten, or removed), one per line, for
+    # generate-api.sh to claim for the chat that ran it.
+    if len(sys.argv) > 3:
+        after = contents(ROOT)
+        changed = sorted(path for path in set(before) | set(after) if before.get(path) != after.get(path))
+        Path(sys.argv[3]).write_text("".join(f"{path}\n" for path in changed))
 elif mode == "--check":
     fresh, committed = contents(generated), contents(ROOT)
     differing = sorted(path for path in set(fresh) | set(committed) if fresh.get(path) != committed.get(path))
