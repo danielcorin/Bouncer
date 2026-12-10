@@ -6,7 +6,7 @@ public actor AppEndpoint {
     public let appName: String
     public let bundleID: String
     private let explicitAppURL: URL?
-    /// Starts the app instead of `open -g` (an app that runs as a launchd job starts through the job). Gets the app's
+    /// Starts the app instead of `open -g -j` (an app that runs as a launchd job starts through the job). Gets the app's
     /// URL when one was found.
     private let launcher: (@Sendable (URL?) async throws -> Void)?
     private var startup: Task<AutomationHandshake, Error>?
@@ -34,8 +34,10 @@ public actor AppEndpoint {
             if let launcher {
                 try await launcher(appURL)
             } else {
+                // Hidden (-j) as well as in the background (-g): a CLI call that starts the app shouldn't put its
+                // window on Dan's screen. Opening the app later unhides it as usual.
                 let process = Process(); process.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-                process.arguments = appURL.map { ["-g", $0.path] } ?? ["-g", "-b", bundleID]
+                process.arguments = appURL.map { ["-g", "-j", $0.path] } ?? ["-g", "-j", "-b", bundleID]
                 // Process waiting runs off the cooperative executor.
                 try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                     process.terminationHandler = { p in

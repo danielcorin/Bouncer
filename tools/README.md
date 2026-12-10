@@ -9,6 +9,7 @@ still works from an app folder). Fix behavior here, never in a wrapper.
 | `publish-testflight.sh` | iPhone Release archive, App Store export or App Store Connect upload |
 | `verify-no-coverage.sh` | Fails a build that carries LLVM coverage instrumentation |
 | `worktree.sh` | An app's git worktrees, in `<App>-worktrees/` beside it |
+| `build-ghostty.sh` | Builds the pinned Ghostty (GhosttyKit, ghostty-vt, shell integration) into an app's `Vendor/Ghostty`; Agents and Summon share it |
 | `automation/` | Generation and the gate for apps built on `Packages/AppAutomation` (see below) |
 | `test-cli-coverage.py` | Self-test for `verify-no-coverage.sh` (run it after changing that script) |
 | `public.sh` | Publishes a public app to its own repository: the app's folder, the packages it uses, and these tools (see below) |
@@ -52,6 +53,7 @@ from the folder they are run in.
 | `test-compiler-boundary.py` | The compiler rejects direct persistence writes from UI code; an app adds its own probes in `scripts/compiler-boundary-probes.py` |
 | `test-scenarios.py` | Every operation's Swift scenario over each transport: direct, CLI, and HTTP where the app serves it |
 | `test-failures.py` | Prints what failed tests asserted, from an Xcode result bundle |
+| `test-summary.py` | After a pass, prints `VERIFY TESTS` lines: how many tests ran, the bundle's path, and whether the classes in changed test files ran; `--names` lists every test |
 
 What stays in an app: `scripts/verify.sh` and `scripts/generate-api.sh` (wrappers),
 `scripts/test-automation.py` (its own CLI smoke test), `scripts/compiler-boundary-probes.py`,

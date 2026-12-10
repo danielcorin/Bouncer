@@ -147,9 +147,12 @@ mac_tests() {
   [[ -z "$test_workers" ]] || parallel=(-parallel-testing-enabled YES -parallel-testing-worker-count "$test_workers")
   started="$(mktemp "${TMPDIR:-/tmp}/verify-tests-started.XXXXXX")"
   xcode build -scheme "$app" -destination 'platform=macOS' ${parallel[@]+"${parallel[@]}"} test-without-building || code=$?
+  bundle="$(find build/Logs/Test -maxdepth 1 -name '*.xcresult' -newer "$started" 2>/dev/null | sort | tail -1)"
   if ((code)); then
-    bundle="$(find build/Logs/Test -maxdepth 1 -name '*.xcresult' -newer "$started" 2>/dev/null | sort | tail -1)"
     [[ -z "$bundle" ]] || python3 "$SCRIPT_DIR/test-failures.py" "$bundle" || true
+  else
+    # A pass names what ran: the counts, the bundle, and whether the classes in changed test files ran.
+    [[ -z "$bundle" ]] || python3 "$SCRIPT_DIR/test-summary.py" "$bundle" || true
   fi
   rm -f "$started"
   return "$code"
