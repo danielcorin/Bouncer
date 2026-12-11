@@ -42,7 +42,7 @@ from the folder they are run in.
 
 | Script | What it does |
 |---|---|
-| `verify.sh` | The gate. Runs its steps at once wherever one doesn't need another's output, printing `VERIFY <step> PASS\|FAIL` as each ends and `VERIFY RESULT PASS` at the end; `--only a,b` and `--from step` run part of it; `--scope auto` skips the slower steps the change can't reach; `--help` lists the app's steps |
+| `verify.sh` | The gate. Runs its steps at once wherever one doesn't need another's output, printing `VERIFY <step> PASS\|FAIL` as each ends and `VERIFY RESULT PASS` at the end; `--only a,b` and `--from step` run part of it; `--scope auto` skips the slower steps the change can't reach; `--help` lists the app's steps. A pass prints what tests ran (`test-summary.py`); run whole inside an Agents chat, in an app without `scripts/verify-isolated.sh`, it records the pass for `agents chat commit` when the working tree holds only that chat's changes |
 | `gate-scope.py` | For `verify.sh --scope auto`: which steps the changed files reach, from the targets in the app's project spec. A file no target holds runs everything. Skipping rests on HEAD passing every step, which a nightly full run checks |
 | `generate-api.sh` | `--write` generates an app's API sources from `API/openapi.yaml`; `--check` (the gate's `generated` step) fails when the committed ones differ |
 | `format-openapi.py`, `generated-files.py` | The compact contract's fixed form and its expansion; putting generated files in place or comparing them |

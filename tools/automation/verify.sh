@@ -107,6 +107,47 @@ if [[ "$scope" == auto ]]; then
     echo "VERIFY SCOPE all: the app isn't the top of a git checkout, so every step runs"
   fi
 fi
+
+# Run inside an Agents chat ($AGENTS_CHAT_ID), a whole gate that passes on a working tree holding only that chat's
+# changes records the pass, so `agents chat commit` lands them without --unverified. Apps without an isolated gate
+# (scripts/verify-isolated.sh, which records its own) had no way to record one: three chats in two apps were sent to a
+# script their app doesn't have, then committed with --unverified (2026-12-10). The working tree is read
+# as a tree through a scratch index, before the steps and again after: a change during the run records nothing.
+chat_record=0 chat_tree="" chat_head=""
+worktree_tree() {
+  local index
+  index="$(mktemp "${TMPDIR:-/tmp}/verify-index.XXXXXX")"
+  cp "$(git rev-parse --git-path index)" "$index" 2>/dev/null || true
+  GIT_INDEX_FILE="$index" git --no-optional-locks add -A >/dev/null 2>&1 && GIT_INDEX_FILE="$index" git write-tree
+  rm -f "$index"
+}
+if [[ -n "${AGENTS_CHAT_ID:-}" ]] && ((partial == 0)) && [[ ! -f scripts/verify-isolated.sh ]] && command -v agents >/dev/null &&
+   git rev-parse --is-inside-work-tree >/dev/null 2>&1 && [[ "$(git rev-parse --show-toplevel)" == "$(pwd -P)" ]]; then
+  chat_tree="$(worktree_tree || true)" chat_head="$(git rev-parse HEAD 2>/dev/null || true)"
+  [[ -z "$chat_tree" || -z "$chat_head" ]] || chat_record=1
+fi
+record_chat_pass() {
+  ((chat_record)) || return 0
+  local candidate tree base checkout
+  if [[ "$(worktree_tree || true)" != "$chat_tree" || "$(git rev-parse HEAD)" != "$chat_head" ]]; then
+    echo "VERIFY CANDIDATE not recorded: the working tree or HEAD changed during the run; run the gate again to commit"
+    return 0
+  fi
+  candidate="$(agents chat candidate "$AGENTS_CHAT_ID" --json 2>/dev/null)" || {
+    echo "VERIFY CANDIDATE not recorded: agents chat candidate failed (is this the chat's own checkout?)"; return 0; }
+  IFS=$'\t' read -r tree base checkout < <(python3 -c 'import json,sys; d=json.load(sys.stdin)["data"]
+print(d["tree"], d["baseCommit"], d.get("checkout", ""), sep="\t")' <<<"$candidate") || true
+  if [[ -n "$checkout" && "$(cd "$checkout" 2>/dev/null && pwd -P)" != "$(pwd -P)" ]]; then
+    echo "VERIFY CANDIDATE not recorded: this chat's checkout is $checkout, not this app"
+  elif [[ "$tree" == "$chat_tree" && "$base" == "$chat_head" ]]; then
+    agents chat verified "$AGENTS_CHAT_ID" --tree "$tree" --base "$base" >/dev/null &&
+      echo "VERIFY CANDIDATE $tree passed; agents chat commit can land it"
+  else
+    echo "VERIFY CANDIDATE not recorded: the working tree holds changes that aren't this chat's (agents chat diff" \
+         "\"\$AGENTS_CHAT_ID\" --all true shows whose); once they're settled, gate again, or commit with --unverified"
+  fi
+}
+
 in_scope() {
   [[ "$scope" == all ]] && return 0
   case "$1" in
@@ -303,6 +344,7 @@ if ((partial)); then
   exit 0
 fi
 echo "PASS: generated sources, UI boundaries, operation coverage, transport scenarios, and platform builds."
+record_chat_pass || echo "VERIFY CANDIDATE not recorded: agents chat verified failed"
 if [[ -n "$skipped" ]]; then
   echo "VERIFY RESULT PASS (${SECONDS}s; scoped, skipped: ${skipped% })"
 else

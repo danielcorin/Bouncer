@@ -8,6 +8,7 @@ with its result, for a closer look.
 """
 import json
 import os
+import re
 import subprocess
 import sys
 
@@ -47,17 +48,36 @@ parts = ', '.join(f'{n} {result.lower()}' for result, n in sorted(counts.items()
 print(f'VERIFY TESTS {parts or "none"} in {len(classes)} classes; bundle {os.path.abspath(bundle)} '
       f'(list them: python3 {os.path.relpath(__file__)} <bundle> --names)')
 
-# The test classes in Swift files this change touches, taken as a file's name (FooTests.swift holds FooTests).
+# The test types declared in Swift test files this change touches, read from each file. A file's name isn't enough:
+# a DomainTests.swift holding CalculatorTests had a gate that ran all four of its tests report "DomainTests didn't run"
+# (2026-12-10).
 try:
-    changed = subprocess.run(['git', 'diff', '--name-only', 'HEAD'], capture_output=True, text=True, check=True).stdout.split()
-    changed += subprocess.run(['git', 'ls-files', '--others', '--exclude-standard'], capture_output=True, text=True, check=True).stdout.split()
+    root = subprocess.run(['git', 'rev-parse', '--show-toplevel'], capture_output=True, text=True, check=True).stdout.strip()
+    changed = subprocess.run(['git', 'diff', '--name-only', 'HEAD'], capture_output=True, text=True, check=True, cwd=root).stdout.split()
+    changed += subprocess.run(['git', 'ls-files', '--others', '--exclude-standard'], capture_output=True, text=True, check=True,
+                              cwd=root).stdout.split()
 except (subprocess.CalledProcessError, FileNotFoundError):
     sys.exit(0)
 ran = {}
 for suite, _, _ in cases:
     ran[suite] = ran.get(suite, 0) + 1
-touched = sorted({os.path.splitext(os.path.basename(path))[0] for path in changed
-                  if path.endswith('Tests.swift') and os.path.basename(path) != 'Tests.swift'})
-if touched:
-    print('VERIFY TESTS in changed files: ' + ', '.join(
-        f'{name} {ran[name]} ran' if name in ran else f"{name} didn't run" for name in touched))
+# A class, struct, enum, or actor declared at any level (XCTestCase subclasses, Swift Testing suites, nested suites).
+# Types that ran no tests (helpers, fixtures) are left out, unless none of the file's types ran.
+declaration = re.compile(r'^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:public|internal|private|fileprivate|final|open)\s+)*'
+                         r'(?:class|struct|enum|actor)\s+(\w+)', re.MULTILINE)
+reports = []
+for path in sorted(set(changed)):
+    if not path.endswith('.swift') or not ('Tests' in path.split('/')[:-1] or path.endswith('Tests.swift')):
+        continue
+    try:
+        with open(os.path.join(root, path), encoding='utf-8') as file:
+            types = list(dict.fromkeys(declaration.findall(file.read())))
+    except OSError:
+        continue  # deleted
+    hit = [name for name in types if name in ran]
+    if hit:
+        reports += [f'{name} {ran[name]} ran' for name in hit]
+    elif types:
+        reports.append(f"{os.path.basename(path)} didn't run ({', '.join(types)})")
+if reports:
+    print('VERIFY TESTS in changed files: ' + ', '.join(reports))
