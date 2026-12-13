@@ -85,16 +85,6 @@ extension Components {
             public enum CodingKeys: String, CodingKey {
                 case message
             }
-            public init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "message"
-                ])
-            }
         }
         /// - Remark: Generated from `#/components/schemas/AppConfigurationEntry`.
         public struct AppConfigurationEntry: Codable, Hashable, Sendable {
@@ -167,21 +157,6 @@ extension Components {
                 case path
                 case entries
             }
-            public init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.path = try container.decode(
-                    Swift.String.self,
-                    forKey: .path
-                )
-                self.entries = try container.decode(
-                    [Components.Schemas.AppConfigurationEntry].self,
-                    forKey: .entries
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "path",
-                    "entries"
-                ])
-            }
         }
         /// - Remark: Generated from `#/components/schemas/ValidationReport`.
         public struct ValidationReport: Codable, Hashable, Sendable {
@@ -196,16 +171,6 @@ extension Components {
             }
             public enum CodingKeys: String, CodingKey {
                 case valid
-            }
-            public init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.valid = try container.decode(
-                    Swift.Bool.self,
-                    forKey: .valid
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "valid"
-                ])
             }
         }
         /// - Remark: Generated from `#/components/schemas/AppStatus`.
@@ -321,51 +286,6 @@ extension Components {
                 case dnsVerified
                 case tunnel
             }
-            public init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.enabled = try container.decode(
-                    Swift.Bool.self,
-                    forKey: .enabled
-                )
-                self.phase = try container.decode(
-                    Components.Schemas.BlockingState.phasePayload.self,
-                    forKey: .phase
-                )
-                self.message = try container.decodeIfPresent(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                self.ruleCount = try container.decode(
-                    Swift.Int.self,
-                    forKey: .ruleCount
-                )
-                self.blockedCount = try container.decode(
-                    Swift.Int.self,
-                    forKey: .blockedCount
-                )
-                self.hotkey = try container.decode(
-                    Swift.String.self,
-                    forKey: .hotkey
-                )
-                self.dnsVerified = try container.decodeIfPresent(
-                    Swift.Bool.self,
-                    forKey: .dnsVerified
-                )
-                self.tunnel = try container.decode(
-                    Components.Schemas.TunnelStatus.self,
-                    forKey: .tunnel
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "enabled",
-                    "phase",
-                    "message",
-                    "ruleCount",
-                    "blockedCount",
-                    "hotkey",
-                    "dnsVerified",
-                    "tunnel"
-                ])
-            }
         }
         /// - Remark: Generated from `#/components/schemas/Rule`.
         public struct Rule: Codable, Hashable, Sendable {
@@ -417,36 +337,6 @@ extension Components {
                 case action
                 case enabled
             }
-            public init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.id = try container.decode(
-                    Swift.String.self,
-                    forKey: .id
-                )
-                self.pattern = try container.decode(
-                    Swift.String.self,
-                    forKey: .pattern
-                )
-                self.kind = try container.decode(
-                    Components.Schemas.Rule.kindPayload.self,
-                    forKey: .kind
-                )
-                self.action = try container.decode(
-                    Components.Schemas.Rule.actionPayload.self,
-                    forKey: .action
-                )
-                self.enabled = try container.decode(
-                    Swift.Bool.self,
-                    forKey: .enabled
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "id",
-                    "pattern",
-                    "kind",
-                    "action",
-                    "enabled"
-                ])
-            }
         }
         /// - Remark: Generated from `#/components/schemas/RuleList`.
         public struct RuleList: Codable, Hashable, Sendable {
@@ -461,16 +351,6 @@ extension Components {
             }
             public enum CodingKeys: String, CodingKey {
                 case rules
-            }
-            public init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.rules = try container.decode(
-                    [Components.Schemas.Rule].self,
-                    forKey: .rules
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "rules"
-                ])
             }
         }
         /// - Remark: Generated from `#/components/schemas/RuleTest`.
@@ -506,26 +386,6 @@ extension Components {
                 case domain
                 case decision
                 case rule
-            }
-            public init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.domain = try container.decode(
-                    Swift.String.self,
-                    forKey: .domain
-                )
-                self.decision = try container.decode(
-                    Components.Schemas.RuleTest.decisionPayload.self,
-                    forKey: .decision
-                )
-                self.rule = try container.decodeIfPresent(
-                    Components.Schemas.Rule.self,
-                    forKey: .rule
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "domain",
-                    "decision",
-                    "rule"
-                ])
             }
         }
         /// - Remark: Generated from `#/components/schemas/BlockEvent`.
@@ -564,31 +424,6 @@ extension Components {
                 case at
                 case count
             }
-            public init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.domain = try container.decode(
-                    Swift.String.self,
-                    forKey: .domain
-                )
-                self.rulePattern = try container.decode(
-                    Swift.String.self,
-                    forKey: .rulePattern
-                )
-                self.at = try container.decode(
-                    Swift.String.self,
-                    forKey: .at
-                )
-                self.count = try container.decode(
-                    Swift.Int.self,
-                    forKey: .count
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "domain",
-                    "rulePattern",
-                    "at",
-                    "count"
-                ])
-            }
         }
         /// - Remark: Generated from `#/components/schemas/Activity`.
         public struct Activity: Codable, Hashable, Sendable {
@@ -611,21 +446,6 @@ extension Components {
             public enum CodingKeys: String, CodingKey {
                 case events
                 case blockedCount
-            }
-            public init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.events = try container.decode(
-                    [Components.Schemas.BlockEvent].self,
-                    forKey: .events
-                )
-                self.blockedCount = try container.decode(
-                    Swift.Int.self,
-                    forKey: .blockedCount
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "events",
-                    "blockedCount"
-                ])
             }
         }
         /// Bouncer's DNS tunnel (a Network Extension VPN configuration that only handles DNS).
@@ -655,21 +475,6 @@ extension Components {
             public enum CodingKeys: String, CodingKey {
                 case installed
                 case connected
-            }
-            public init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.installed = try container.decode(
-                    Swift.Bool.self,
-                    forKey: .installed
-                )
-                self.connected = try container.decode(
-                    Swift.Bool.self,
-                    forKey: .connected
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "installed",
-                    "connected"
-                ])
             }
         }
         /// - Remark: Generated from `#/components/schemas/BrowserRestart`.
@@ -709,31 +514,6 @@ extension Components {
                 case restarted
                 case restoresTabs
                 case message
-            }
-            public init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.browser = try container.decodeIfPresent(
-                    Swift.String.self,
-                    forKey: .browser
-                )
-                self.restarted = try container.decode(
-                    Swift.Bool.self,
-                    forKey: .restarted
-                )
-                self.restoresTabs = try container.decodeIfPresent(
-                    Swift.Bool.self,
-                    forKey: .restoresTabs
-                )
-                self.message = try container.decode(
-                    Swift.String.self,
-                    forKey: .message
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "browser",
-                    "restarted",
-                    "restoresTabs",
-                    "message"
-                ])
             }
         }
         /// - Remark: Generated from `#/components/schemas/SiteStat`.
@@ -778,31 +558,6 @@ extension Components {
                 case lookups
                 case lastDenied
             }
-            public init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.site = try container.decode(
-                    Swift.String.self,
-                    forKey: .site
-                )
-                self.attempts = try container.decode(
-                    Swift.Int.self,
-                    forKey: .attempts
-                )
-                self.lookups = try container.decode(
-                    Swift.Int.self,
-                    forKey: .lookups
-                )
-                self.lastDenied = try container.decode(
-                    Swift.String.self,
-                    forKey: .lastDenied
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "site",
-                    "attempts",
-                    "lookups",
-                    "lastDenied"
-                ])
-            }
         }
         /// - Remark: Generated from `#/components/schemas/DayStat`.
         public struct DayStat: Codable, Hashable, Sendable {
@@ -842,31 +597,6 @@ extension Components {
                 case lookups
                 case sites
             }
-            public init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.date = try container.decode(
-                    Swift.String.self,
-                    forKey: .date
-                )
-                self.attempts = try container.decode(
-                    Swift.Int.self,
-                    forKey: .attempts
-                )
-                self.lookups = try container.decode(
-                    Swift.Int.self,
-                    forKey: .lookups
-                )
-                self.sites = try container.decode(
-                    [Components.Schemas.SiteStat].self,
-                    forKey: .sites
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "date",
-                    "attempts",
-                    "lookups",
-                    "sites"
-                ])
-            }
         }
         /// - Remark: Generated from `#/components/schemas/Stats`.
         public struct Stats: Codable, Hashable, Sendable {
@@ -899,26 +629,6 @@ extension Components {
                 case days
                 case todayAttempts
                 case totalAttempts
-            }
-            public init(from decoder: any Swift.Decoder) throws {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                self.days = try container.decode(
-                    [Components.Schemas.DayStat].self,
-                    forKey: .days
-                )
-                self.todayAttempts = try container.decode(
-                    Swift.Int.self,
-                    forKey: .todayAttempts
-                )
-                self.totalAttempts = try container.decode(
-                    Swift.Int.self,
-                    forKey: .totalAttempts
-                )
-                try decoder.ensureNoAdditionalProperties(knownKeys: [
-                    "days",
-                    "todayAttempts",
-                    "totalAttempts"
-                ])
             }
         }
     }
