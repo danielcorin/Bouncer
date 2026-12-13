@@ -17,6 +17,13 @@ operation's `responses` (200 with a `{requestId, data}` envelope named `<Operati
 `ErrorResult` for everything else) and its `requestBody` (a schema named `<Operation>Body`). `--schemas <file>`
 writes the document with its schemas and no operations, which is what the Swift types are generated from while no
 HTTP server is built (swift-openapi-generator refuses an operation without responses).
+
+Both write every schema except the bodies open: `additionalProperties: false` comes out of the schemas, the envelopes,
+and the errors, so their generated decoders ignore a field they don't know. A result gaining a field is then
+something an older client can still read. Closed, the Swift decoder throws on the new key, and the client reports a
+call that worked as failed ("The data couldn't be read because it isn't in the correct format"). A spec may still
+write `additionalProperties: false` on a schema, to say what the server sends today. Bodies stay closed: a client
+that sends a field the server doesn't know is told so.
 """
 import copy
 import json
@@ -35,13 +42,11 @@ ERROR_SCHEMAS = {
         "properties": {"code": {"type": "string"}, "message": {"type": "string"},
                        "details": {"type": "object", "additionalProperties": {"type": "string"}}},
         "required": ["code", "message"],
-        "additionalProperties": False,
     },
     "ErrorResult": {
         "type": "object",
         "properties": {"requestId": {"type": "string"}, "error": {"$ref": REF + "Error"}},
         "required": ["error"],
-        "additionalProperties": False,
     },
 }
 
@@ -50,10 +55,29 @@ def formatted(text):
     return json.dumps(json.loads(text), indent=2, ensure_ascii=False) + "\n"
 
 
+def opened(value):
+    """`value` without `additionalProperties: false` at any depth, so a decoder generated from it ignores unknown keys."""
+    if isinstance(value, dict):
+        return {key: opened(item) for key, item in value.items() if not (key == "additionalProperties" and item is False)}
+    if isinstance(value, list):
+        return [opened(item) for item in value]
+    return value
+
+
+def schemas_only(document):
+    """The document with its schemas, opened, and no operations: what the Swift types come from without HTTP."""
+    document = copy.deepcopy(document)
+    document["paths"] = {}
+    if "schemas" in document.get("components", {}):
+        document["components"]["schemas"] = opened(document["components"]["schemas"])
+    return document
+
+
 def expand(document):
     """The full OpenAPI document a compact one stands for."""
     document = copy.deepcopy(document)
     schemas = document.setdefault("components", {}).setdefault("schemas", {})
+    schemas.update(opened(schemas))
 
     def add(name, schema):
         if name in schemas:
@@ -71,8 +95,8 @@ def expand(document):
                     if value.get("format") == "binary":
                         completed = {"application/octet-stream": {"schema": BINARY}}
                     else:
-                        add(name + "Result", {"type": "object", "properties": {"requestId": {"type": "string"}, "data": value},
-                                              "required": ["requestId", "data"], "additionalProperties": False})
+                        add(name + "Result", {"type": "object", "properties": {"requestId": {"type": "string"}, "data": opened(value)},
+                                              "required": ["requestId", "data"]})
                         completed = {"application/json": {"schema": {"$ref": REF + name + "Result"}}}
                     full["responses"] = {
                         "200": {"description": "Operation completed", "content": completed},
@@ -111,6 +135,6 @@ if __name__ == "__main__":
     elif mode == "--expand" and len(sys.argv) == 3:
         Path(sys.argv[2]).write_text(json.dumps(expand(json.loads(text)), indent=2, ensure_ascii=False) + "\n")
     elif mode == "--schemas" and len(sys.argv) == 3:
-        Path(sys.argv[2]).write_text(json.dumps({**json.loads(text), "paths": {}}, indent=2, ensure_ascii=False) + "\n")
+        Path(sys.argv[2]).write_text(json.dumps(schemas_only(json.loads(text)), indent=2, ensure_ascii=False) + "\n")
     else:
         sys.exit("usage: format-openapi.py [--write|--check|--expand <file>|--schemas <file>]")

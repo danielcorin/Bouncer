@@ -24,8 +24,20 @@
 # .swiftlint.yml, `app-icon` an icon script with a --check mode, `grammars-package` Packages/Grammars, `signing`
 # scripts/check-signing.py, `iphone-build` Sources/Mobile. app.conf may set VERIFY_TEST_WORKERS=N to run the unit
 # tests in N processes at once (see mac_tests).
+#
+# `--chat [<id>]` gates HEAD plus only that chat's own lines (by default $AGENTS_CHAT_ID's) in a private copy, and
+# records the pass for `agents chat commit`: the gate for a folder other chats are editing too. `--paths`, `--head`,
+# `--isolated`, `--cold`, and `--full` also run in the private copy; verify-isolated.sh --help says more.
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# The private copy's options go to verify-isolated.sh, which runs this script again inside the copy. Every app gets
+# them this way; only Agents had them, so three chats sharing a Space's worktree in Demo could never record a pass and
+# committed whole files with plain git (2026-12-11).
+for argument in "$@"; do
+  case "$argument" in
+    --chat|--paths|--head|--isolated|--cold|--full|--allow-unknown) exec "$SCRIPT_DIR/verify-isolated.sh" "$@" ;;
+  esac
+done
 # shellcheck source=../lib/macapp.sh
 source "$SCRIPT_DIR/../lib/macapp.sh"
 macapp_resolve_root
@@ -60,7 +72,7 @@ while (($#)); do
     --from) from="${2:?--from takes a step name}"; shift 2 ;;
     --scope) scope="${2:?--scope takes auto or all}"; shift 2
              [[ "$scope" == auto || "$scope" == all ]] || { echo "--scope takes auto or all" >&2; exit 2; } ;;
-    -h|--help) sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'; echo "Steps: ${steps[*]}"; exit 0 ;;
+    -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; echo "Steps: ${steps[*]}"; exit 0 ;;
     *) echo "unknown option: $1 (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -109,10 +121,10 @@ if [[ "$scope" == auto ]]; then
 fi
 
 # Run inside an Agents chat ($AGENTS_CHAT_ID), a whole gate that passes on a working tree holding only that chat's
-# changes records the pass, so `agents chat commit` lands them without --unverified. Apps without an isolated gate
-# (scripts/verify-isolated.sh, which records its own) had no way to record one: three chats in two apps were sent to a
-# script their app doesn't have, then committed with --unverified (2026-12-10). The working tree is read
-# as a tree through a scratch index, before the steps and again after: a change during the run records nothing.
+# changes records the pass, so `agents chat commit` lands them without --unverified (three chats in two apps had
+# committed with --unverified, 2026-12-10). Not inside verify-isolated.sh's copy (VERIFY_IN_COPY), which records the
+# pass of the candidate it built itself. The working tree is read as a tree through a scratch index, before the steps
+# and again after: a change during the run records nothing.
 chat_record=0 chat_tree="" chat_head=""
 worktree_tree() {
   local index
@@ -121,7 +133,7 @@ worktree_tree() {
   GIT_INDEX_FILE="$index" git --no-optional-locks add -A >/dev/null 2>&1 && GIT_INDEX_FILE="$index" git write-tree
   rm -f "$index"
 }
-if [[ -n "${AGENTS_CHAT_ID:-}" ]] && ((partial == 0)) && [[ ! -f scripts/verify-isolated.sh ]] && command -v agents >/dev/null &&
+if [[ -n "${AGENTS_CHAT_ID:-}" ]] && ((partial == 0)) && [[ -z "${VERIFY_IN_COPY:-}" ]] && command -v agents >/dev/null &&
    git rev-parse --is-inside-work-tree >/dev/null 2>&1 && [[ "$(git rev-parse --show-toplevel)" == "$(pwd -P)" ]]; then
   chat_tree="$(worktree_tree || true)" chat_head="$(git rev-parse HEAD 2>/dev/null || true)"
   [[ -z "$chat_tree" || -z "$chat_head" ]] || chat_record=1
@@ -130,7 +142,8 @@ record_chat_pass() {
   ((chat_record)) || return 0
   local candidate tree base checkout
   if [[ "$(worktree_tree || true)" != "$chat_tree" || "$(git rev-parse HEAD)" != "$chat_head" ]]; then
-    echo "VERIFY CANDIDATE not recorded: the working tree or HEAD changed during the run; run the gate again to commit"
+    echo "VERIFY CANDIDATE not recorded: the working tree or HEAD changed during the run; scripts/verify.sh --chat gates" \
+         "only this chat's lines in a private copy, so other chats' edits can't change it mid-run"
     return 0
   fi
   candidate="$(agents chat candidate "$AGENTS_CHAT_ID" --json 2>/dev/null)" || {
@@ -144,7 +157,8 @@ print(d["tree"], d["baseCommit"], d.get("checkout", ""), sep="\t")' <<<"$candida
       echo "VERIFY CANDIDATE $tree passed; agents chat commit can land it"
   else
     echo "VERIFY CANDIDATE not recorded: the working tree holds changes that aren't this chat's (agents chat diff" \
-         "\"\$AGENTS_CHAT_ID\" --all true shows whose); once they're settled, gate again, or commit with --unverified"
+         "\"\$AGENTS_CHAT_ID\" --all true shows whose); scripts/verify.sh --chat gates only this chat's lines in a" \
+         "private copy and records that pass for agents chat commit"
   fi
 }
 

@@ -19,6 +19,10 @@ import sys
 from pathlib import Path
 
 APP = Path.cwd()
+# The monorepo's root, where tools/ and Packages/ really are. Not APP's parent: a worktree's parent is
+# `<App>-worktrees/`, whose `tools` and `Packages` are links back here, so a resolved shared path was never under it
+# and `--scope auto` crashed in every worktree (2026-12-11).
+MONOREPO = (APP / '..' / 'tools').resolve().parent
 CONDITIONAL = ['generated', 'verification-fixtures', 'generator', 'automation-package', 'grammars-package',
                'mac-build', 'mac-tests', 'compiler-boundary', 'automation-fixture-build', 'automation', 'scenarios',
                'iphone-build']
@@ -49,7 +53,7 @@ def norm(path):
     try:
         return 'app', str(resolved.relative_to(APP.resolve()))
     except ValueError:
-        return 'shared', str(resolved.relative_to(APP.resolve().parent))
+        return 'shared', str(resolved.relative_to(MONOREPO))
 
 
 def under(path, root):

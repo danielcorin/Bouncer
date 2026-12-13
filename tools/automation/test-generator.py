@@ -73,6 +73,20 @@ for operation in operations(expanded):
     assert operation["responses"]["default"]["content"]["application/json"]["schema"] == {"$ref": "#/components/schemas/ErrorResult"}, name
     if "application/json" in operation.get("requestBody", {}).get("content", {}):  # an upload's body is the file
         assert schemas[name + "Body"]["additionalProperties"] is False, name
+
+# Everything a client decodes is generated open, so a result gaining a field doesn't break an older client: no
+# `additionalProperties: false` outside the bodies, in either document the Swift types come from.
+def closed(value):
+    if isinstance(value, dict):
+        return value.get("additionalProperties") is False or any(closed(item) for item in value.values())
+    return isinstance(value, list) and any(closed(item) for item in value)
+
+
+body_names = {operation["operationId"][0].upper() + operation["operationId"][1:] + "Body"
+              for operation in operations(SPEC) if "x-body" in operation}
+for name, schema in schemas.items():
+    assert name in body_names or not closed(schema), f"{name} is generated closed; an older client would refuse a new field"
+assert not closed(format_openapi.schemas_only(SPEC)["components"]["schemas"]), "--schemas left a schema closed"
 bodies = sum("x-body" in operation for operation in operations(SPEC))
 uploads = sum(operation.get("x-upload") is True for operation in operations(SPEC))
 assert sum("requestBody" in operation for operation in operations(expanded)) == bodies + uploads and bodies > 0

@@ -70,6 +70,9 @@ public final class CLIEnvironment {
             input["transfer"] = .string(staged!.handle)
         }
         if operation.definition.download, outputFile == nil { throw AutomationFailure("invalid_input", "--output is required for a download.") }
+        if operation.definition.download, !overwrite, let outputFile, FileManager.default.fileExists(atPath: outputFile) {
+            throw Self.destinationExists(outputFile)
+        }
         try operation.definition.validate(.object(input))
         do {
             let result = try await client.call(operation, input: JSONValue.object(input).decode())
@@ -78,7 +81,13 @@ public final class CLIEnvironment {
                 defer { transfers.remove(file.handle) }
                 let target = URL(fileURLWithPath: outputFile!)
                 let bytes = try transfers.read(file.handle)
-                try bytes.write(to: target, options: overwrite ? [.atomic] : [.withoutOverwriting])
+                do {
+                    try bytes.write(to: target, options: overwrite ? [.atomic] : [.withoutOverwriting])
+                } catch CocoaError.fileWriteFileExists {
+                    throw Self.destinationExists(target.path)
+                } catch {
+                    throw AutomationFailure("unavailable", "Couldn't save to \(target.path): \(error.localizedDescription)")
+                }
                 if readableResults, !json {
                     print("Saved \(file.filename) to \(target.path) (\(ByteCountFormatter.string(fromByteCount: Int64(bytes.count), countStyle: .file))).")
                 } else {
@@ -95,6 +104,9 @@ public final class CLIEnvironment {
             keepTransfer = (error as? AutomationFailure)?.code == "outcome_unknown"
             throw error
         }
+    }
+    static func destinationExists(_ path: String) -> AutomationFailure {
+        AutomationFailure("conflict", "\(path) already exists. Pass --force to replace it.")
     }
     public static func printJSON<T: Encodable>(_ value: T, pretty: Bool = false) throws {
         let encoder = AutomationCoding.encoder
